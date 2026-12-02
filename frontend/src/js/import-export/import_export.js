@@ -2,6 +2,17 @@ document.addEventListener("DOMContentLoaded", () => {
     // IMPORT / EXPORT DATA
     let importExportData = [];
 
+    const DELETED_IE_KEY = "edmsImportExportDeleted";
+
+    function getDeletedImportExport() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(DELETED_IE_KEY) || "{}");
+            return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (error) {
+            return {};
+        }
+    }
+
     let currentView = "compressed";
 
     let selectedItem = null;
@@ -16,13 +27,28 @@ document.addEventListener("DOMContentLoaded", () => {
                 return response.json();
             })
             .then(data => {
-                importExportData = data;
+                const deleted = getDeletedImportExport();
+                importExportData = data.filter(item => {
+                    if (item.type === "Import" && deleted.imports) {
+                        return false;
+                    }
+                    if (item.type === "Export" && deleted.exports) {
+                        return false;
+                    }
+                    return true;
+                });
                 createImportExportTable();
             })
             .catch(error => {
                 console.error("Error loading Import / Export data:", error);
             });
     }
+
+    window.addEventListener("storage", event => {
+        if (event.key === DELETED_IE_KEY) {
+            loadImportExportData();
+        }
+    });
     // RENDER TABLE
     function createImportExportTable() {
         const table =

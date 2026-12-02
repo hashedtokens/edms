@@ -18,6 +18,15 @@
             document.documentElement.classList.toggle('dark', theme === 'dark');
         })();
     </script>
+
+    <style>
+        .storage-pending .storage-card [data-storage-role="count"],
+        .storage-pending .storage-card [data-storage-role="size"],
+        .storage-pending #storageTotalSize,
+        .storage-pending #storageBarSegments {
+            visibility: hidden;
+        }
+    </style>
 </head>
 
 <body class="min-h-screen overflow-hidden bg-slate-100 dark:bg-slate-950
@@ -162,7 +171,7 @@
                     </div>
 
                     <!-- STORAGE BREAKDOWN -->
-                    <section class="rounded-lg border border-slate-300 dark:border-slate-700
+                    <section id="storageBreakdown" class="storage-pending rounded-lg border border-slate-300 dark:border-slate-700
                                     bg-slate-100 dark:bg-slate-900 p-4">
 
                         <div class="flex items-center justify-between">
@@ -170,10 +179,23 @@
                                        text-slate-500 dark:text-slate-400">
                                 Storage Breakdown
                             </h3>
-                            <span class="text-xs text-slate-500 dark:text-slate-400">
-                                Total Size:
-                                <strong class="text-base text-slate-900 dark:text-white">6.2 GB</strong>
-                            </span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-xs text-slate-500 dark:text-slate-400">
+                                    Total Size:
+                                    <strong id="storageTotalSize" class="text-base text-slate-900 dark:text-white"></strong>
+                                </span>
+                                <button id="storageRefreshButton" type="button" title="Refresh storage breakdown"
+                                    class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300
+                                           text-slate-600 transition hover:bg-slate-200
+                                           dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-3.5 w-3.5">
+                                        <path d="M21 12a9 9 0 1 1-3-6.7"></path>
+                                        <path d="M21 3v6h-6"></path>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="mt-1 flex items-center justify-between">
@@ -184,7 +206,7 @@
 
                         <!-- Storage bar -->
                         <div class="mb-4 mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                            <div class="flex h-full w-full">
+                            <div id="storageBarSegments" class="flex h-full w-full">
                                 <div class="h-full bg-blue-500" style="width: 76%;"></div>
                                 <div class="h-full bg-emerald-500" style="width: 3%;"></div>
                                 <div class="h-full bg-amber-500" style="width: 16%;"></div>
@@ -192,102 +214,129 @@
                             </div>
                         </div>
                         <!-- View statistics -->
-                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <div id="viewStatsGrid" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
 
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="web" data-storage-label="Web View" data-storage-size="210"
+                                data-storage-count="5" data-storage-color="#f59e0b">
 
                                 <div class="flex items-center">
                                     <p class="mr-1 text-amber-500 dark:text-amber-400">●</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Web View</p>
                                 </div>
 
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
-                                <p class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
+                                <p data-storage-role="count"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
+                                <p data-storage-role="size" class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
                             </div>
 
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="test" data-storage-label="Test View" data-storage-size=""
+                                data-storage-count="" data-storage-color="#3b82f6">
 
                                 <div class="flex items-center">
                                     <p class="mr-1 text-blue-500 dark:text-blue-400">●</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Test View</p>
                                 </div>
 
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
-                                <p class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
+                                <p data-storage-role="count"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
+                                <p data-storage-role="size" class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
                             </div>
 
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="collections" data-storage-label="Collections" data-storage-size="210"
+                                data-storage-count="5" data-storage-color="#60a5fa">
 
                                 <div class="flex items-center">
                                     <p class="mr-1 text-blue-500 dark:text-blue-400">●</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Collections</p>
                                 </div>
 
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
-                                <p class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
+                                <p data-storage-role="count"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
+                                <p data-storage-role="size" class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
                             </div>
 
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="repo" data-storage-label="Repo View" data-storage-size="210"
+                                data-storage-count="5" data-storage-color="#10b981">
 
                                 <div class="flex items-center">
                                     <p class="mr-1 text-emerald-500 dark:text-emerald-400">●</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Repo View</p>
                                 </div>
 
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
-                                <p class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
+                                <p data-storage-role="count"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
+                                <p data-storage-role="size" class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
                             </div>
                         </div>
                         <!-- Storage cards -->
-                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <div id="storageCardsGrid" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
 
                             <!-- History Log -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="history" data-storage-label="History" data-storage-size="300"
+                                data-storage-color="#a855f7">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-purple-500 dark:text-purple-400">●</span>History
                                 </p>
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">300 MB</p>
+                                <p data-storage-role="size"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">300 MB</p>
                             </div>
 
                             <!-- Imports -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="imports" data-storage-label="Imports" data-storage-size="120"
+                                data-storage-color="#06b6d4">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-cyan-500 dark:text-cyan-400">●</span>Imports
                                 </p>
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">120 MB</p>
+                                <p data-storage-role="size"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">120 MB</p>
                             </div>
 
                             <!-- Exports -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="exports" data-storage-label="Exports" data-storage-size="80"
+                                data-storage-color="#ec4899">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-pink-500 dark:text-pink-400">●</span>Exports
                                 </p>
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">80 MB</p>
+                                <p data-storage-role="size"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">80 MB</p>
                             </div>
 
                             <!-- Takeout -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="takeout" data-storage-label="Takeout" data-storage-size="450"
+                                data-storage-color="#14b8a6">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-teal-500 dark:text-teal-400">●</span>Takeout
                                 </p>
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">450 MB</p>
+                                <p data-storage-role="size"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">450 MB</p>
                             </div>
 
                             <!-- Tmp -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="storage-card group relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                                data-storage-key="tmp" data-storage-label="Tmp" data-storage-size="90"
+                                data-storage-color="#f43f5e">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-rose-500 dark:text-rose-400">●</span>Tmp
                                 </p>
-                                <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">90 MB</p>
+                                <p data-storage-role="size"
+                                    class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">90 MB</p>
                             </div>
                         </div>
 
@@ -410,6 +459,140 @@
                     </div>
                 </div>
 
+                <!-- STORAGE DELETE CONFIRMATION MODAL -->
+                <div id="storageDeleteModal" role="dialog" aria-modal="true"
+                    aria-labelledby="storageDeleteTitle"
+                    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+
+                    <div class="w-full max-w-md overflow-hidden rounded-xl border border-slate-300
+                                bg-slate-100 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
+
+                        <!-- Header -->
+                        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3
+                                    dark:border-slate-700">
+                            <h2 id="storageDeleteTitle"
+                                class="text-base font-semibold text-slate-800 dark:text-slate-100">
+                                Are you sure you want to delete?
+                            </h2>
+                            <button id="closeStorageDeleteModal" type="button"
+                                class="text-xl text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-white">
+                                ×
+                            </button>
+                        </div>
+
+                        <!-- Body -->
+                        <div class="px-5 py-4">
+                            <p class="text-sm text-slate-600 dark:text-slate-300">
+                                You are about to delete
+                                <strong id="storageDeleteTarget" class="text-slate-900 dark:text-white">this item</strong>.
+                                This action cannot be undone.
+                            </p>
+
+                            <div class="mt-4">
+                                <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide
+                                          text-slate-500 dark:text-slate-400">
+                                    Captcha verification
+                                </p>
+
+                                <div class="flex items-center gap-2">
+                                    <div id="storageCaptchaChallenge"
+                                        class="relative flex h-14 flex-1 select-none items-center justify-center
+                                               overflow-hidden rounded-md border border-slate-300
+                                               bg-slate-200/70 dark:border-slate-600 dark:bg-slate-900/60"
+                                        style="background-image: repeating-linear-gradient(45deg, rgba(100,116,139,0.16) 0px, rgba(100,116,139,0.16) 2px, transparent 2px, transparent 9px);">
+                                    </div>
+
+                                    <button id="storageCaptchaRefresh" type="button" title="Generate a new code"
+                                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md
+                                               border border-slate-300 text-slate-600 transition
+                                               hover:bg-slate-200 dark:border-slate-600 dark:text-slate-300
+                                               dark:hover:bg-slate-700">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round" class="h-4 w-4">
+                                            <path d="M21 12a9 9 0 1 1-3-6.7"></path>
+                                            <path d="M21 3v6h-6"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <label for="storageCaptchaInput"
+                                    class="mb-1 mt-3 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                    Type the 7 characters shown above
+                                </label>
+
+                                <input id="storageCaptchaInput" type="text" maxlength="7" autocomplete="off"
+                                    spellcheck="false" placeholder="•••••••"
+                                    class="w-full rounded-md border border-slate-300 bg-white px-3 py-2
+                                           font-mono text-sm tracking-[0.35em] text-slate-800 outline-none
+                                           transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/30
+                                           dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+
+                                <p id="storageCaptchaError"
+                                    class="mt-1.5 hidden text-xs font-medium text-rose-500 dark:text-rose-400">
+                                    The text does not match. Please try again.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-700">
+                            <button id="cancelStorageDelete" type="button"
+                                class="rounded border border-slate-300 bg-slate-100 px-3 py-2
+                                       text-xs font-semibold text-slate-600 transition
+                                       hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-700
+                                       dark:text-slate-300 dark:hover:bg-slate-600">
+                                Cancel
+                            </button>
+
+                            <button id="confirmStorageDelete" type="button"
+                                class="rounded-md bg-rose-600 px-3 py-2 text-xs font-semibold text-white
+                                       transition hover:bg-rose-500">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STORAGE DELETE RESULT MODAL -->
+                <div id="storageResultModal" role="dialog" aria-modal="true"
+                    aria-labelledby="storageResultTitle"
+                    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+
+                    <div class="w-full max-w-sm overflow-hidden rounded-xl border border-slate-300
+                                bg-slate-100 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
+                        <div class="px-5 py-6 text-center">
+                            <div id="storageResultIcon"
+                                class="mx-auto flex h-12 w-12 items-center justify-center rounded-full
+                                       bg-emerald-100 text-emerald-600
+                                       dark:bg-emerald-500/15 dark:text-emerald-400">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                    stroke-linejoin="round" class="h-6 w-6">
+                                    <path d="M20 6 9 17l-5-5"></path>
+                                </svg>
+                            </div>
+
+                            <h2 id="storageResultTitle"
+                                class="mt-3 text-base font-semibold text-slate-800 dark:text-slate-100">
+                                Deletion successful
+                            </h2>
+                            <p id="storageResultMessage"
+                                class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                            </p>
+                        </div>
+
+                        <div class="flex justify-center border-t border-slate-200 px-5 py-3 dark:border-slate-700">
+                            <button id="storageResultClose" type="button"
+                                class="rounded-md bg-slate-900 px-5 py-2 text-xs font-semibold text-white
+                                       transition hover:bg-slate-800 dark:bg-cyan-500 dark:text-slate-950
+                                       dark:hover:bg-cyan-400">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
             </main>
         </div>
     </div>
@@ -417,6 +600,7 @@
     <!-- JavaScript -->
     <script src="../js/dashboard/dashboard.js"></script>
     <script src="../js/dashboard/table.js"></script>
+    <script src="../js/dashboard/storage.js?v=6"></script>
     <script src="../js/nav-bar.js"></script>
     <script src="../js/theme.js"></script>
 
