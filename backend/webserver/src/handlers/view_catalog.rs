@@ -618,6 +618,12 @@ pub async fn create_repoview_entry(
                     let _ = std::fs::remove_dir_all(&dir);
                     e
                 })?;
+                // The data its static pages read. The WebView is created either
+                // way: a failure here only means it has to be generated again
+                // (POST /webview/:name/data/generate).
+                if let Err(e) = crate::handlers::webview_data::generate_blocking(&state, &membership, &dir) {
+                    tracing::warn!("WebView '{name}' was created without its data-new-2 folder: {e}");
+                }
             }
 
             let query = state
