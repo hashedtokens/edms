@@ -71,15 +71,15 @@
                     : ''
                 }
 
-                <!-- RENAME -->
+                <!-- PREVIEW -->
                 ${isSingle
-                    ? menuItem('edit', iconEdit(), 'Rename')
+                    ? menuItem('preview', iconPreview(), 'Preview')
                     : ''
                 }
 
-                <!-- ANNOTATION -->
+                <!-- RENAME -->
                 ${isSingle
-                    ? menuItem('annotation', iconFileText(), 'Edit Annotation')
+                    ? menuItem('edit', iconEdit(), 'edit')
                     : ''
                 }
 
@@ -194,6 +194,12 @@
                     }
                     break;
 
+                case 'preview':
+                    if (targetIds.length === 1) {
+                        view.previewWebView(targetIds[0]);
+                    }
+                    break;
+
                 case 'edit':
                     if (targetIds.length === 1) {
                         view.openEditWebModal(targetIds[0]);
@@ -202,7 +208,7 @@
 
                 case 'annotation':
                     if (targetIds.length === 1) {
-                        view.openAnnotationModal(targetIds[0]);
+                        view.openEditWebModal(targetIds[0]);
                     }
                     break;
 
@@ -325,6 +331,13 @@
             return iconBase(`
                 <path d="M12 20h9"/>
                 <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+            `);
+        }
+
+        function iconPreview() {
+            return iconBase(`
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
             `);
         }
 

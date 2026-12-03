@@ -170,9 +170,26 @@
                                        text-slate-500 dark:text-slate-400">
                                 Storage Breakdown
                             </h3>
-                            <span class="text-xs text-slate-500 dark:text-slate-400">
+                            <span class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                                 Total Size:
                                 <strong class="text-base text-slate-900 dark:text-white">6.2 GB</strong>
+                                <button id="dashboardRefreshButton" type="button" title="Refresh dashboard data"
+                                    class="flex h-7 w-7 items-center justify-center rounded-md
+                                           border border-slate-300 bg-white text-slate-500 transition
+                                           hover:bg-slate-100 hover:text-slate-900
+                                           dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300
+                                           dark:hover:bg-slate-700 dark:hover:text-white
+                                           disabled:cursor-progress disabled:opacity-60">
+                                    <svg id="dashboardRefreshIcon" xmlns="http://www.w3.org/2000/svg"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"
+                                        aria-hidden="true">
+                                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                        <path d="M3 3v5h5"></path>
+                                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                                        <path d="M16 16h5v5"></path>
+                                    </svg>
+                                </button>
                             </span>
                         </div>
 
@@ -195,7 +212,7 @@
                         <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
 
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
 
                                 <div class="flex items-center">
                                     <p class="mr-1 text-amber-500 dark:text-amber-400">●</p>
@@ -204,10 +221,24 @@
 
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
                                 <p class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
+
+                                <button type="button" data-delete-view="webview" title="Delete Web View data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
 
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
 
                                 <div class="flex items-center">
                                     <p class="mr-1 text-blue-500 dark:text-blue-400">●</p>
@@ -216,10 +247,24 @@
 
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
                                 <p class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
+
+                                <button type="button" data-delete-view="testview" title="Delete Test View data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
 
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
 
                                 <div class="flex items-center">
                                     <p class="mr-1 text-blue-500 dark:text-blue-400">●</p>
@@ -228,10 +273,24 @@
 
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
                                 <p class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
+
+                                <button type="button" data-delete-view="collections" title="Delete Collections data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
 
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
 
                                 <div class="flex items-center">
                                     <p class="mr-1 text-emerald-500 dark:text-emerald-400">●</p>
@@ -240,6 +299,20 @@
 
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">5</p>
                                 <p class="text-[10px] text-slate-400 dark:text-slate-500">210 MB</p>
+
+                                <button type="button" data-delete-view="repoview" title="Delete Repo View data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
                         </div>
                         <!-- Storage cards -->
@@ -247,47 +320,117 @@
 
                             <!-- History Log -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-purple-500 dark:text-purple-400">●</span>History
                                 </p>
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">300 MB</p>
+
+                                <button type="button" data-delete-view="history" title="Delete History data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
 
                             <!-- Imports -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-cyan-500 dark:text-cyan-400">●</span>Imports
                                 </p>
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">120 MB</p>
+
+                                <button type="button" data-delete-view="imports" title="Delete Imports data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
 
                             <!-- Exports -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-pink-500 dark:text-pink-400">●</span>Exports
                                 </p>
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">80 MB</p>
+
+                                <button type="button" data-delete-view="exports" title="Delete Exports data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
 
                             <!-- Takeout -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-teal-500 dark:text-teal-400">●</span>Takeout
                                 </p>
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">450 MB</p>
+
+                                <button type="button" data-delete-view="takeout" title="Delete Takeout data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
 
                             <!-- Tmp -->
                             <div
-                                class="rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                                class="relative rounded-lg border border-slate-300 bg-white p-3 dark:border-slate-800 dark:bg-slate-800/50">
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="mr-1 text-rose-500 dark:text-rose-400">●</span>Tmp
                                 </p>
                                 <p class="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">90 MB</p>
+
+                                <button type="button" data-delete-view="tmp" title="Delete Tmp data"
+                                    class="absolute bottom-2 right-2 rounded-md p-1 text-slate-400 transition
+                                           hover:bg-rose-50 hover:text-rose-600
+                                           dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path>
+                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                        <path d="M10 11v6M14 11v6"></path>
+                                    </svg>
+                                </button>
                             </div>
                         </div>
 
@@ -410,11 +553,123 @@
                     </div>
                 </div>
 
+                <!-- DELETE CONFIRMATION MODAL -->
+                <div id="deleteCaptchaModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+                    <div
+                        class="w-full max-w-md rounded-lg border border-slate-300 bg-slate-100 p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
+
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <h2 class="text-base font-semibold text-slate-800 dark:text-slate-100">
+                                    Confirm Deletion
+                                </h2>
+                                <p id="deleteCaptchaMessage" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                    Are you sure you want to delete all data?
+                                </p>
+                            </div>
+                            <button id="closeDeleteCaptcha" type="button" aria-label="Close"
+                                class="text-xl leading-none text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-white">
+                                ×
+                            </button>
+                        </div>
+
+                        <div
+                            class="relative mt-4 flex items-center justify-center overflow-hidden rounded-md
+                                   border border-slate-400 bg-slate-50 px-4 py-5
+                                   dark:border-slate-600 dark:bg-slate-900">
+                            <div class="pointer-events-none absolute inset-0 opacity-70">
+                                <div class="absolute left-0 top-1/2 h-px w-full -rotate-6 bg-slate-400/60 dark:bg-slate-500/60"></div>
+                                <div class="absolute left-0 top-1/3 h-px w-full rotate-3 bg-slate-400/60 dark:bg-slate-500/60"></div>
+                                <div class="absolute left-0 top-2/3 h-px w-full rotate-12 bg-slate-400/40 dark:bg-slate-500/40"></div>
+                            </div>
+                            <div id="deleteCaptchaCode"
+                                class="relative select-none font-mono text-4xl font-bold tracking-[0.3em]
+                                       text-slate-900 dark:text-slate-100"></div>
+                        </div>
+
+                        <button id="refreshDeleteCaptcha" type="button"
+                            class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold
+                                   text-slate-600 transition hover:text-slate-900
+                                   dark:text-slate-400 dark:hover:text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true">
+                                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                                <path d="M16 16h5v5"></path>
+                            </svg>
+                            Regenerate CAPTCHA
+                        </button>
+
+                        <label for="deleteCaptchaInput"
+                            class="mt-4 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            Enter the code above
+                        </label>
+                        <input id="deleteCaptchaInput" type="text" maxlength="7" autocomplete="off"
+                            spellcheck="false" placeholder="XXXXXXX"
+                            class="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2.5
+                                   font-mono text-sm uppercase tracking-[0.3em] text-slate-800
+                                   outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/30
+                                   dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+
+                        <p id="deleteCaptchaError" class="mt-1.5 hidden text-xs font-medium text-rose-600 dark:text-rose-400">
+                            Code does not match. Please try again.
+                        </p>
+
+                        <div class="mt-5 flex justify-end gap-2">
+                            <button id="cancelDeleteCaptcha" type="button"
+                                class="rounded border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-semibold
+                                       text-slate-600 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                                Cancel
+                            </button>
+                            <button id="confirmDeleteCaptcha" type="button" disabled
+                                class="rounded-md bg-rose-600 px-3 py-2 text-xs font-semibold text-white transition
+                                       hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DELETE SUCCESS MODAL -->
+                <div id="deleteSuccessModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+                    <div
+                        class="w-full max-w-sm rounded-lg border border-slate-300 bg-slate-100 p-6 text-center shadow-2xl dark:border-slate-700 dark:bg-slate-800">
+
+                        <div
+                            class="mx-auto flex h-14 w-14 items-center justify-center rounded-full
+                                   bg-emerald-100 text-emerald-600
+                                   dark:bg-emerald-500/15 dark:text-emerald-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="h-7 w-7" aria-hidden="true">
+                                <path d="M20 6 9 17l-5-5"></path>
+                            </svg>
+                        </div>
+
+                        <h2 class="mt-4 text-lg font-semibold text-slate-800 dark:text-slate-100">
+                            Deletion Successful
+                        </h2>
+                        <p id="deleteSuccessMessage" class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                            Data has been deleted successfully.
+                        </p>
+
+                        <button id="closeDeleteSuccess" type="button"
+                            class="mt-5 w-full rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold
+                                   text-white transition hover:bg-slate-800
+                                   dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400">
+                            Done
+                        </button>
+                    </div>
+                </div>
+
             </main>
         </div>
     </div>
 
     <!-- JavaScript -->
+    <script src="../api/edms-api.js"></script>
     <script src="../js/dashboard/dashboard.js"></script>
     <script src="../js/dashboard/table.js"></script>
     <script src="../js/nav-bar.js"></script>
