@@ -25,6 +25,7 @@ pub mod view_tags;
 pub mod webview_data;
 pub mod webview_front_page;
 pub mod webview_preview;
+pub mod webview_template;
 pub mod collection_tag_memberships;
 pub mod repoview_combine;
 pub mod repoview_ie;

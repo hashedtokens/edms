@@ -333,9 +333,14 @@ pub(crate) struct GenerateStats {
     pub endpoints: usize,
     pub qps: usize,
     pub files: usize,
+    /// Files of the static template copied into the folder (0 when there is
+    /// no template on this server).
+    pub template_files: usize,
 }
 
-/// Builds `data-new-2/` in the WebView's folder `dir` from its members.
+/// Makes the WebView's folder ready for its static pages: the template's
+/// pages and folders (`webview_template`) and `data-new-2/` built from its
+/// members.
 pub(crate) fn generate_blocking(
     state: &AppState,
     membership: &CollectionMembershipOps,
@@ -343,20 +348,23 @@ pub(crate) fn generate_blocking(
 ) -> Result<GenerateStats, String> {
     let inputs = load_inputs(state, membership)?;
     let files = build_files(&inputs)?;
+    let template_files = crate::handlers::webview_template::copy_into(dir)?;
     write_data_dir(dir, &files)?;
     Ok(GenerateStats {
         endpoints: inputs.len(),
         qps: inputs.iter().map(|e| e.qps.len()).sum(),
         files: files.len(),
+        template_files,
     })
 }
 
 /// POST /webview/:name/data/generate
 ///
 /// (Re)builds the WebView's `data-new-2/` folder from its current members and
-/// their saved QPs, so the static pages in "Full Preview" show today's data.
-/// `{ok, name, endpoints, qps, files, path}`; **404** for a WebView that
-/// doesn't exist.
+/// their saved QPs, so the static pages in "Full Preview" show today's data,
+/// and copies the static template's pages into the folder (see
+/// `webview_template`). `{ok, name, endpoints, qps, files, template_files,
+/// path}`; **404** for a WebView that doesn't exist.
 pub async fn generate_webview_data(State(state): State<AppState>, Path(name): Path<String>) -> (StatusCode, Json<Value>) {
     let res = tokio::task::spawn_blocking(move || -> Result<Value, (StatusCode, String)> {
         let flavor = Flavor::Web;
@@ -380,6 +388,7 @@ pub async fn generate_webview_data(State(state): State<AppState>, Path(name): Pa
             "endpoints": stats.endpoints,
             "qps": stats.qps,
             "files": stats.files,
+            "template_files": stats.template_files,
             "path": DATA_FOLDER,
         }))
     })

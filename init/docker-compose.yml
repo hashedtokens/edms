@@ -23,6 +23,10 @@ services:
     volumes:
       - ../backend/webserver/data:/app/data:Z
       - webserver-data:/app/edms_data
+      # The static pages of a WebView (Full Preview): the backend image is
+      # built from backend/ only, so the template is mounted, and copied into
+      # each WebView's folder when it is created.
+      - ../frontend/webview-template:/app/webview-template:ro
       # The storage folder - set once, at the top of this file.
       - *edms-storage
     environment:
