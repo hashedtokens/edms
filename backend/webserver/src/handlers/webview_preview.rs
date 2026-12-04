@@ -20,7 +20,10 @@
 //!
 //! A folder can hold HTML someone put there, and this is the app's own
 //! origin, so every answer carries `nosniff` and a Content-Security-Policy
-//! that sandboxes the page and forbids scripts.
+//! that sandboxes the page and forbids scripts - with one exception: the
+//! template's own pages (`webview_template::TEMPLATE_PAGES`, which EDMS copies
+//! into the folder itself) may run scripts, still sandboxed (no forms, no
+//! top-level navigation). `index.html` is the user's page and never one of them.
 
 use std::path::{Path as FsPath, PathBuf};
 
@@ -34,7 +37,9 @@ use edms::ops::view_ops::ViewKind;
 use serde_json::json;
 
 use crate::{
-    handlers::{view_catalog::open_catalog, view_flavor::Flavor},
+    handlers::{
+        view_catalog::open_catalog, view_flavor::Flavor, webview_template::TEMPLATE_PAGES,
+    },
     state::AppState,
 };
 
@@ -48,6 +53,25 @@ pub const MAX_PREVIEW_FILE_BYTES: u64 = 64 * 1024 * 1024;
 /// access to the app), and only the folder's own files and `data:` images.
 const CSP: &str = "default-src 'self' data:; script-src 'none'; object-src 'none'; \
                    style-src 'self' 'unsafe-inline'; sandbox";
+
+/// For the template's own pages: scripts from the folder, inline ones (the
+/// pages have some) and the CDNs the pages load (Tailwind from jsdelivr, jszip
+/// and Font Awesome from cdnjs). Requests can only go to the same server
+/// (`connect-src 'self'`).
+///
+/// The sandbox stays, minus what the pages need: scripts, popups (they open
+/// `Single-EQP.html` in a new tab; the tab inherits the sandbox) and
+/// `allow-same-origin`. Without that last one the page gets an opaque origin,
+/// and `'self'` then matches nothing - the page couldn't even load its own
+/// scripts and data. Forms, top-level navigation, modals and the like stay
+/// blocked. These pages are EDMS's own, and the backend's origin holds no
+/// cookies or storage of the app (the UI is another origin).
+const TEMPLATE_CSP: &str = "default-src 'self' data:; \
+                   script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; \
+                   connect-src 'self'; object-src 'none'; \
+                   style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; \
+                   img-src 'self' data:; font-src 'self' data: https://cdnjs.cloudflare.com; \
+                   sandbox allow-scripts allow-same-origin allow-popups";
 
 #[derive(Debug, PartialEq)]
 enum PreviewError {
@@ -155,6 +179,26 @@ fn content_type(path: &FsPath) -> &'static str {
     }
 }
 
+/// Whether `file` (as `resolve` returns it) is one of the template's pages at
+/// the top of the WebView folder `root`. A page of the same name deeper in the
+/// folder, or any other HTML (`index.html` included), is not.
+fn is_template_page(root: &FsPath, file: &FsPath) -> bool {
+    let Ok(real_root) = root.canonicalize() else {
+        return false;
+    };
+    file.parent() == Some(real_root.as_path())
+        && file.file_name().and_then(|n| n.to_str()).is_some_and(|n| TEMPLATE_PAGES.contains(&n))
+}
+
+/// The policy for `file`: the template pages' or the strict one.
+fn csp_for(root: &FsPath, file: &FsPath) -> &'static str {
+    if is_template_page(root, file) {
+        TEMPLATE_CSP
+    } else {
+        CSP
+    }
+}
+
 /// The WebView must exist, and its name must be safe to build a path from.
 fn existing_dir(state: &AppState, name: &str) -> Result<PathBuf, PreviewError> {
     let flavor = Flavor::Web;
@@ -171,7 +215,7 @@ fn existing_dir(state: &AppState, name: &str) -> Result<PathBuf, PreviewError> {
 }
 
 async fn serve(state: AppState, name: String, rel: String) -> Response {
-    let found = tokio::task::spawn_blocking(move || -> Result<(PathBuf, Vec<u8>), PreviewError> {
+    let found = tokio::task::spawn_blocking(move || -> Result<(PathBuf, Vec<u8>, &'static str), PreviewError> {
         let dir = existing_dir(&state, &name)?;
         let file = resolve(&dir, &rel)?;
         let len = std::fs::metadata(&file).map_err(|e| PreviewError::Internal(e.to_string()))?.len();
@@ -181,17 +225,18 @@ async fn serve(state: AppState, name: String, rel: String) -> Response {
             )));
         }
         let bytes = std::fs::read(&file).map_err(|e| PreviewError::Internal(e.to_string()))?;
-        Ok((file, bytes))
+        let csp = csp_for(&dir, &file);
+        Ok((file, bytes, csp))
     })
     .await;
 
     match found {
-        Ok(Ok((file, bytes))) => {
+        Ok(Ok((file, bytes, csp))) => {
             let mut res = (StatusCode::OK, bytes).into_response();
             let h = res.headers_mut();
             h.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type(&file)));
             h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
-            h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(CSP));
+            h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(csp));
             // the folder changes whenever the WebView is edited
             h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
             res
@@ -260,6 +305,32 @@ mod tests {
         std::fs::create_dir_all(root.join("assets")).unwrap();
         std::fs::write(root.join("assets").join("site.css"), "body{}").unwrap();
         root
+    }
+
+    #[test]
+    fn only_the_template_pages_at_the_top_of_the_folder_may_run_scripts() {
+        let root = folder();
+        std::fs::write(root.join("Dashboard.html"), "d").unwrap();
+        std::fs::write(root.join("other.html"), "o").unwrap();
+        std::fs::write(root.join("assets").join("Dashboard.html"), "nested").unwrap();
+        let policy = |rel: &str| csp_for(&root, &resolve(&root, rel).unwrap());
+
+        assert_eq!(policy("Dashboard.html"), TEMPLATE_CSP);
+        // the user's page, other HTML, a same-named page deeper down and plain files stay strict
+        assert_eq!(policy("index.html"), CSP);
+        assert_eq!(policy("other.html"), CSP);
+        assert_eq!(policy("assets/Dashboard.html"), CSP);
+        assert_eq!(policy("front-page.json"), CSP);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_strict_policy_still_forbids_scripts_and_the_template_one_stays_sandboxed() {
+        assert!(CSP.contains("script-src 'none'"));
+        assert!(TEMPLATE_CSP.contains("sandbox allow-scripts allow-same-origin allow-popups"));
+        // still no forms or top-level navigation
+        assert!(!TEMPLATE_CSP.contains("allow-forms") && !TEMPLATE_CSP.contains("allow-top-navigation"));
+        assert!(TEMPLATE_CSP.contains("connect-src 'self'"));
     }
 
     #[test]
