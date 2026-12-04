@@ -1,8 +1,11 @@
 //! A WebView's "Full Preview": the files in that WebView's own folder
 //! (`storage/webview/{name}/`), served as they are so a browser can open them.
 //!
-//! - `GET /webview/:name/preview` serves `index.html` from the folder.
+//! - `GET /webview/:name/preview/` serves `index.html` from the folder.
 //! - `GET /webview/:name/preview/*path` serves that file from the folder.
+//! - `GET /webview/:name/preview` (no slash) redirects to `.../preview/`: a
+//!   page opened there would resolve its relative links (`Dashboard.html`,
+//!   `./data-new-2/...`) against `/webview/:name/`, not the folder.
 //!
 //! Nothing is generated or converted here (the front page is still rendered by
 //! the frontend from `front-page.json`); this only points at the folder. So
@@ -24,7 +27,7 @@ use std::path::{Path as FsPath, PathBuf};
 use axum::{
     extract::{Path, State},
     http::{header, HeaderValue, StatusCode},
-    response::{IntoResponse, Response},
+    response::{IntoResponse, Redirect, Response},
     Json,
 };
 use edms::ops::view_ops::ViewKind;
@@ -198,7 +201,25 @@ async fn serve(state: AppState, name: String, rel: String) -> Response {
     }
 }
 
+/// Where `/webview/:name/preview` redirects to.
+fn preview_dir_location(name: &str) -> Result<String, PreviewError> {
+    Flavor::Web.validate_name(name).map_err(PreviewError::Bad)?;
+    Ok(format!("/webview/{name}/preview/"))
+}
+
 /// GET /webview/:name/preview
+///
+/// Redirects (307) to `/webview/:name/preview/`, so the page that is served
+/// there finds the files next to it. **400** for a name that isn't a valid
+/// WebView name.
+pub async fn redirect_to_preview_dir(Path(name): Path<String>) -> Response {
+    match preview_dir_location(&name) {
+        Ok(location) => Redirect::temporary(&location).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
+/// GET /webview/:name/preview/
 ///
 /// The folder's `index.html`; **404** if it has none.
 pub async fn preview_webview_index(State(state): State<AppState>, Path(name): Path<String>) -> Response {
@@ -239,6 +260,13 @@ mod tests {
         std::fs::create_dir_all(root.join("assets")).unwrap();
         std::fs::write(root.join("assets").join("site.css"), "body{}").unwrap();
         root
+    }
+
+    #[test]
+    fn the_redirect_goes_to_the_folder_with_a_trailing_slash() {
+        assert_eq!(preview_dir_location("my-view").unwrap(), "/webview/my-view/preview/");
+        assert!(matches!(preview_dir_location("../x"), Err(PreviewError::Bad(_))));
+        assert!(matches!(preview_dir_location(""), Err(PreviewError::Bad(_))));
     }
 
     #[test]

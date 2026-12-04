@@ -74,8 +74,9 @@ use handlers::{
     jobs::{get_job, list_jobs, ws_jobs},
     repoview_combine::combine_repoviews,
     view_flavor::Flavor,
+    webview_data::generate_webview_data,
     webview_front_page::{get_front_page, save_front_page, MAX_FRONT_PAGE_BYTES},
-    webview_preview::{preview_webview_file, preview_webview_index},
+    webview_preview::{preview_webview_file, preview_webview_index, redirect_to_preview_dir},
     repoview_ie::{export_repoview, import_repoview, takeout_repoview},
     repoview_index::{convert_repoview_to_collection, get_repoview_entry, list_repoviews},
     repoview_tables::{generate_repoview_tables, get_repoview_table_file, list_repoview_tables},
@@ -123,8 +124,11 @@ fn list_view_routes(flavor: Flavor) -> Router<state::AppState> {
                     .layer(DefaultBodyLimit::max(2 * MAX_FRONT_PAGE_BYTES + 1024)),
             )
             // "Full Preview": the files in the WebView's own folder
-            .route("/webview/:name/preview", get(preview_webview_index))
-            .route("/webview/:name/preview/*path", get(preview_webview_file)),
+            .route("/webview/:name/preview", get(redirect_to_preview_dir))
+            .route("/webview/:name/preview/", get(preview_webview_index))
+            .route("/webview/:name/preview/*path", get(preview_webview_file))
+            // (re)builds the data-new-2/ folder the static pages read
+            .route("/webview/:name/data/generate", post(generate_webview_data)),
     };
     router.layer(Extension(flavor))
 }
