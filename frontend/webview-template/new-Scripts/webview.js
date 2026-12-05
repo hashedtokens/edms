@@ -89,6 +89,9 @@ const loadResponsePanel = async (eid, rqIndex) => {
     responsePanel.innerHTML = `
 	 <pre class="text-sm whitespace-pre-wrap break-words">${JSON.stringify(responseD.body, null, 2)}</pre>
 	`;
+    const sizeEl = document.getElementById("response-size");
+    if (sizeEl)
+        sizeEl.innerText = String(responseD.meta_data.response_size ?? "");
 };
 const loadRequestPanel = async (eid, rqIndex) => {
     console.log("Loading request panel for EID:", eid, "RQ Index:", rqIndex + 1);
@@ -103,9 +106,9 @@ const loadRequestPanel = async (eid, rqIndex) => {
     requestPanel.innerHTML = `
 	 <pre class="text-sm whitespace-pre-wrap break-words">${JSON.stringify(requestD.body, null, 2)}</pre>
 	`;
-    const sizeEl = document.getElementById("size");
+    const sizeEl = document.getElementById("request-size");
     if (sizeEl)
-        sizeEl.innerText = String(requestD.meta_data.request_size);
+        sizeEl.innerText = String(requestD.meta_data.request_size ?? "");
     await loadResponsePanel(eid, rqIndex);
 };
 const loadRQno = (endpoint) => {

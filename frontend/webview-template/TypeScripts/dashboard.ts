@@ -22,6 +22,7 @@ const qpPairsCounts: Record<string, number> = {
   POST: 0,
   DELETE: 0,
   PUT: 0,
+  PATCH: 0,
 };
 
 const EndpointCounts: Record<string, number> = {
@@ -30,6 +31,7 @@ const EndpointCounts: Record<string, number> = {
   POST: 0,
   DELETE: 0,
   PUT: 0,
+  PATCH: 0,
 };
 
 const TagsCounts: Record<string, number> = {
@@ -38,6 +40,7 @@ const TagsCounts: Record<string, number> = {
   POST: 0,
   DELETE: 0,
   PUT: 0,
+  PATCH: 0,
 };
 
 // ─────────────────────────────────────────────
@@ -84,29 +87,35 @@ const renderEnpointsData = async (): Promise<void> => {
     <td class="py-3 px-4 font-mono font-medium text-right text-[#1d1d1f]" colspan="2">
       ${EndpointCounts["TOTAL"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(EndpointCounts["GET"]!, EndpointCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${EndpointCounts["GET"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(EndpointCounts["POST"]!, EndpointCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${EndpointCounts["POST"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(EndpointCounts["DELETE"]!, EndpointCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${EndpointCounts["DELETE"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(EndpointCounts["PUT"]!, EndpointCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${EndpointCounts["PUT"]!.toLocaleString()}
+    </td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
+      ${getPercent(EndpointCounts["PATCH"]!, EndpointCounts["TOTAL"]!)}
+    </td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
+      ${EndpointCounts["PATCH"]!.toLocaleString()}
     </td>
   `;
   tableBody.appendChild(tr);
@@ -127,14 +136,16 @@ const renderEnpointsSegmentsData = async (): Promise<void> => {
     <td class="py-3 px-4 font-mono font-medium text-right text-[#1d1d1f]" colspan="2">
       ${totalSegments}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">-</td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">-</td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">-</td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">-</td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">-</td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">-</td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">-</td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">-</td>
   `;
   tableBody.appendChild(tr);
 };
@@ -163,29 +174,35 @@ const renderEnpointsQPpairsData = async (): Promise<void> => {
     <td class="py-3 px-4 font-mono font-medium text-right text-[#1d1d1f]" colspan="2">
       ${qpPairsCounts["TOTAL"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(qpPairsCounts["GET"]!, qpPairsCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${qpPairsCounts["GET"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(qpPairsCounts["POST"]!, qpPairsCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${qpPairsCounts["POST"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(qpPairsCounts["DELETE"]!, qpPairsCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${qpPairsCounts["DELETE"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(qpPairsCounts["PUT"]!, qpPairsCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${qpPairsCounts["PUT"]!.toLocaleString()}
+    </td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
+      ${getPercent(qpPairsCounts["PATCH"]!, qpPairsCounts["TOTAL"]!)}
+    </td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
+      ${qpPairsCounts["PATCH"]!.toLocaleString()}
     </td>
   `;
   tableBody.appendChild(tr);
@@ -216,29 +233,35 @@ const renderEnpointstagsData = async (): Promise<void> => {
     <td class="py-3 px-4 font-mono font-medium text-right text-[#1d1d1f]" colspan="2">
       ${TagsCounts["TOTAL"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(TagsCounts["GET"]!, TagsCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${TagsCounts["GET"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(TagsCounts["POST"]!, TagsCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${TagsCounts["POST"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(TagsCounts["DELETE"]!, TagsCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${TagsCounts["DELETE"]!.toLocaleString()}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
       ${getPercent(TagsCounts["PUT"]!, TagsCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right">
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${TagsCounts["PUT"]!.toLocaleString()}
+    </td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">
+      ${getPercent(TagsCounts["PATCH"]!, TagsCounts["TOTAL"]!)}
+    </td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
+      ${TagsCounts["PATCH"]!.toLocaleString()}
     </td>
   `;
   tableBody.appendChild(tr);
@@ -256,7 +279,7 @@ const renderRatioEnpointsQPpairsData = async (): Promise<void> => {
     <td class="py-3 px-4 font-mono font-medium text-right text-[#1d1d1f]" colspan="2">
       ${getRatio(qpPairsCounts["TOTAL"]!, EndpointCounts["TOTAL"]!)}
     </td>
-    <td class="py-3 px-4 font-mono text-[#1d1d1f]-variant text-right border-l border-gray-100">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
     <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${getRatio(qpPairsCounts["GET"]!, EndpointCounts["GET"]!)}
     </td>
@@ -271,6 +294,10 @@ const renderRatioEnpointsQPpairsData = async (): Promise<void> => {
     <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
     <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${getRatio(qpPairsCounts["PUT"]!, EndpointCounts["PUT"]!)}
+    </td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
+      ${getRatio(qpPairsCounts["PATCH"]!, EndpointCounts["PATCH"]!)}
     </td>
   `;
   tableBody.appendChild(tr);
@@ -303,6 +330,10 @@ const renderRatioEnpointsTagsData = async (): Promise<void> => {
     <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
     <td class="py-3 px-4 font-mono text-[#707070] text-right">
       ${getRatio(TagsCounts["PUT"]!, EndpointCounts["PUT"]!)}
+    </td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right border-l border-gray-100">-</td>
+    <td class="py-3 px-4 font-mono text-[#707070] text-right">
+      ${getRatio(TagsCounts["PATCH"]!, EndpointCounts["PATCH"]!)}
     </td>
   `;
   tableBody.appendChild(tr);
@@ -581,27 +612,34 @@ class BarChart {
   }
 }
 
-const renderChart = (selectedCategory: any) => {
+let activeChartCategory: Record<string, number> = EndpointCounts;
+let chartResizeFrame = 0;
+
+const renderChart = (selectedCategory: Record<string, number>) => {
   const canvas = document.getElementById("myChart") as HTMLCanvasElement;
   if (!canvas) return;
+  activeChartCategory = selectedCategory;
+  const availableHeight = canvas.parentElement?.clientHeight ?? 468;
+  const chartHeight = Math.max(280, Math.min(620, availableHeight - 48));
 
   const counts = [
     selectedCategory.GET || 0,
     selectedCategory.POST || 0,
     selectedCategory.DELETE || 0,
     selectedCategory.PUT || 0,
+    selectedCategory.PATCH || 0,
   ];
   const total = selectedCategory.TOTAL || 1;
   const percentages = counts.map((value) => (value / total) * 100);
   const chartV = new BarChart(canvas, {
-    labels: ["GET", "POST", "DELETE", "PUT"],
+    labels: ["GET", "POST", "DELETE", "PUT", "PATCH"],
     datasets: [
       {
         label: "Counts",
         axis: "left",
         data: counts,
         scaleMax: Math.max(...counts, 1) * 1.15,
-        colors: ["#40a02b", "#1e66f5", "#d20f39", "#fe640b"],
+        colors: ["#40a02b", "#1e66f5", "#d20f39", "#fe640b", "#8839ef"],
         formatter: (value: number) => value.toLocaleString(),
       },
       {
@@ -609,11 +647,11 @@ const renderChart = (selectedCategory: any) => {
         axis: "right",
         data: percentages,
         scaleMax: 100,
-        colors: ["#a6da95", "#8aadf4", "#ed8796", "#f5a97f"],
+        colors: ["#a6da95", "#8aadf4", "#ed8796", "#f5a97f", "#c6a0f6"],
         formatter: (value: number) => `${value.toFixed(1)}%`,
       },
     ],
-    height: 620,
+    height: chartHeight,
     padding: {
       top: 60,
       right: 64,
@@ -625,6 +663,13 @@ const renderChart = (selectedCategory: any) => {
 
   chartV.render();
 };
+
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(chartResizeFrame);
+  chartResizeFrame = requestAnimationFrame(() =>
+    renderChart(activeChartCategory),
+  );
+});
 
 // ─────────────────────────────────────────────
 // BOOTSTRAP
