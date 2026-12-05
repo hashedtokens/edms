@@ -117,7 +117,7 @@ function renderFullPage(doc, web) {
   <nav class="navbar"><div class="nav-inner">
     <div class="brand"><div class="brand-mark" aria-hidden="true">HT</div><span>HashedTokens</span></div>
     <div class="nav-links">
-      <a href="/dashboard.html">Home</a><a href="/about-collection.html" aria-current="page">About collection</a><a href="/webview.html">Cards</a><a href="/listview.html">List</a>
+      <a href="dashboard.html">Home</a><a href="index.html" aria-current="page">About collection</a><a href="webview.html">Cards</a><a href="listview.html">List</a>
     </div>
   </div></nav>
   <main class="page">
