@@ -29,7 +29,8 @@ export interface MetaData {
 export interface PanelData {
   body: unknown;
   meta_data: {
-    request_size: number;
+    request_size?: string | number;
+    response_size?: string | number;
   };
 }
 

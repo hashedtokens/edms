@@ -18,7 +18,7 @@
 		/>
 	</head>
 	<body class="bg-[#f5f5f7] text-[#1d1d1f] font-sans antialiased">
-		<main class="h-screen w-full max-w-screen mx-auto overflow-hidden">
+		<main class="min-h-screen w-full max-w-screen mx-auto overflow-y-auto">
 			<div class="navbar py-0 flex-shrink-0 border-b-2 border-black/40">
 				<nav class="w-full z-50 py-2 transition-all duration-300">
 					<div class="w-full px-2 flex items-center justify-between">
@@ -41,12 +41,6 @@
 								class="px-5 py-2 font-semibold transition-all duration-300 text-black border-b-2 border-black hover:border-black/40"
 							>
 								Home
-							</a>
-							<a
-								href="index.html"
-								class="px-5 py-2 font-semibold transition-all duration-300 text-black/80 border-b-2 border-transparent hover:border-black/40"
-							>
-								About collection
 							</a>
 							<a
 								href="webview.html"
@@ -91,8 +85,8 @@
 					</a>
 				</div>
 			</div>
-			<section class="w-full px-8 pb-10 flex gap-6 h-[calc(100vh-280px)]">
-				<div class="left w-[55%] rounded-2xl bg-white border border-gray-200 h-full p-8 flex flex-col overflow-hidden">
+			<section class="w-full px-8 pb-10 flex flex-col md:flex-row gap-6 h-[calc(100vh-280px)] min-h-[360px]">
+				<div class="left w-full md:w-[55%] rounded-2xl bg-white border border-gray-200 h-full p-8 flex flex-col overflow-hidden">
 					<div class="flex-1 overflow-auto">
 						<table class="w-full border-collapse">
 							<thead>
@@ -122,6 +116,7 @@
 								>
 									PUT
 								</th>
+								<th colspan="2" class="py-3 px-4 font-medium">PATCH</th>
 							</tr>
 							<tr class="th2 border-t border-gray-200 text-[#1d1d1f] text-sm">
 								<th
@@ -139,6 +134,8 @@
 								<th class="py-3 px-4 text-center font-medium border-l border-gray-100 text-[#707070]">
 									%
 								</th>
+								<th class="py-3 px-4 text-center font-medium">Count</th>
+								<th class="py-3 px-4 text-center font-medium border-l border-gray-100 text-[#707070]">%</th>
 								<th class="py-3 px-4 text-center font-medium">Count</th>
 								<th class="py-3 px-4 text-center font-medium border-l border-gray-100 text-[#707070]">
 									%
@@ -212,7 +209,7 @@
 						Click on a table row to view details in the chart
 					</p>
 				</div>
-				<div class="right w-[45%] h-full flex flex-col justify-center items-center bg-white rounded-2xl border border-gray-200 p-6">
+				<div class="right w-full md:w-[45%] h-full flex flex-col justify-center items-center bg-white rounded-2xl border border-gray-200 p-6">
 					<canvas
 						id="myChart"
 						width="100"

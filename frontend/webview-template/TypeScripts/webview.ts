@@ -116,6 +116,9 @@ const loadResponsePanel = async (eid: string, rqIndex: number): Promise<void> =>
   responsePanel.innerHTML = `
 	 <pre class="text-sm whitespace-pre-wrap break-words">${JSON.stringify(responseD.body, null, 2)}</pre>
 	`;
+  const sizeEl = document.getElementById("response-size");
+  if (sizeEl)
+    sizeEl.innerText = String(responseD.meta_data.response_size ?? "");
 };
 
 const loadRequestPanel = async (eid: string, rqIndex: number): Promise<void> => {
@@ -132,8 +135,8 @@ const loadRequestPanel = async (eid: string, rqIndex: number): Promise<void> => 
 	 <pre class="text-sm whitespace-pre-wrap break-words">${JSON.stringify(requestD.body, null, 2)}</pre>
 	`;
 
-  const sizeEl = document.getElementById("size");
-  if (sizeEl) sizeEl.innerText = String(requestD.meta_data.request_size);
+  const sizeEl = document.getElementById("request-size");
+  if (sizeEl) sizeEl.innerText = String(requestD.meta_data.request_size ?? "");
 
   await loadResponsePanel(eid, rqIndex);
 };
