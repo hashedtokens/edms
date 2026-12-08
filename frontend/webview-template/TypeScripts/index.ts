@@ -7,12 +7,12 @@ export type methodType = "GET" | "POST" | "PATCH" | "DELETE" | "PUT";
 export interface Endpoint {
   eid: string;
   count: number;
-  qpPairs: number;
-  annotation: string;
-  method: methodType;
-  path: string;
-  tags: string[];
-  status: "active" | "inactive" | "deprecated";
+  qpPairs?: number | null;
+  annotation?: string | null;
+  method?: methodType | null;
+  path?: string | null;
+  tags?: string[] | null;
+  status?: "active" | "inactive" | "deprecated" | null;
 }
 
 /** A single entry in the endpoint index list */
