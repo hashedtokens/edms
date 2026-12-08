@@ -440,6 +440,9 @@ async fn dispatch(task: &str, payload: Value) -> (bool, Value, Option<String>) {
             run(payload, |p: PurgeRequest| purge_orphaned_eids_inner(p)).await
         }
 
+        // Size, type and description of something about to be shared.
+        "share_metadata" => run(payload, compute::share_meta_data::share_metadata_inner).await,
+
         // Dev API: /api/history/
         "api_history_test" => run(payload, compute::devapi::history::history_ops_inner).await,
 

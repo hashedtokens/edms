@@ -13,6 +13,8 @@ pub mod view_io;
 #[allow(non_snake_case)]
 pub mod audit_orphanedEIDs;
 pub mod file_converter;
+#[path = "share_meta-data.rs"]
+pub mod share_meta_data;
 
 pub mod qp_service;
 
