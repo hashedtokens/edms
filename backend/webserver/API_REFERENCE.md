@@ -67,6 +67,12 @@ Static, no-param metadata routes — mostly a place for the frontend to sanity-c
 
 ---
 
+## Instance ID
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/instance` | `{ok, instance_id, created_at}`. A UUID that tells the cloud which EDMS this is. Made on first start and kept in `instance.json` at the top of the storage folder, so it survives restarts and rebuilds; deleting that file gives a new ID. Not a secret and not a login. Takeouts and exports don't include it. **500** if the file is damaged (it is never overwritten) |
+
 ## Endpoints
 
 The only way endpoint definitions currently enter the system — Import (below) extracts files to disk but does not create DB rows yet.
