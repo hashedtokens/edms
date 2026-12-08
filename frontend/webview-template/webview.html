@@ -29,6 +29,48 @@
 					transform 180ms ease;
 			}
 
+			#endpoints_card_container {
+				min-height: 0;
+			}
+
+			#endpoints_scroll {
+				flex: 1 1 auto;
+				min-height: 0;
+				overflow-y: auto;
+			}
+
+			#endpoints_card_container > .pagination-footer {
+				flex: 0 0 auto;
+				margin-top: auto;
+			}
+
+			.value-placeholder {
+				display: inline-flex;
+				align-items: center;
+				max-width: 100%;
+				padding: 0.15rem 0.5rem;
+				border: 1px dashed #cbd5e1;
+				border-radius: 9999px;
+				background: #f8fafc;
+				color: #64748b;
+				font-size: 0.75rem;
+				font-style: italic;
+				line-height: 1.4;
+				white-space: normal;
+			}
+
+			.empty-results {
+				margin: auto;
+				padding: 1rem 1.25rem;
+				border: 1px dashed #cbd5e1;
+				border-radius: 0.75rem;
+				background: #f8fafc;
+				color: #64748b;
+				font-size: 0.875rem;
+				font-style: italic;
+				text-align: center;
+			}
+
 			.endpoint-card.active {
 				background: linear-gradient(
 					135deg,
@@ -254,7 +296,7 @@
 				</div>
 			</div>
 			<div
-				class="main-content flex-1 rounded-lg p-4 grid grid-cols-16 grid-rows-10 gap-4 overflow-hidden"
+				class="main-content flex-1 min-h-0 rounded-lg p-4 grid grid-cols-16 grid-rows-10 gap-4 overflow-hidden"
 			>
 				<div
 					class="toggle-view cursor-pointer absolute top-16 left-4 z-20 rounded-full bg-white p-4 shadow-md hidden border-2 border-gray-800"
@@ -303,11 +345,11 @@
 					></div>
 				</div>
 				<div
-					class="row-span-10 col-span-5 bg-white rounded-lg flex flex-col overflow-y-auto gap-2 relative shadow-lg"
+					class="row-span-10 col-span-5 min-h-0 bg-white rounded-lg flex flex-col overflow-hidden gap-2 relative shadow-lg"
 					id="endpoints_card_container"
 				>
 					<h1
-						class="uppercase w-full border-b-2 border-black py-3 px-2 font-bold"
+						class="uppercase w-full flex-shrink-0 border-b-2 border-black py-3 px-2 font-bold"
 					>
 						ENDPOINTS
 					</h1>
@@ -326,7 +368,7 @@
 						<!-- Endpoint cards will be dynamically added here -->
 					</div>
 					<div
-						class="sticky bottom-0 w-full left-0 text-center z-10 backdrop-blur-lg text-black text-3xl flex p-3 justify-around rounded-lg"
+						class="pagination-footer w-full left-0 text-center z-10 bg-white/90 backdrop-blur-lg text-black text-3xl flex p-3 justify-around rounded-lg border-t border-gray-200"
 					>
 						<span
 							class="cursor-pointer"
@@ -344,7 +386,7 @@
 								id="page-input"
 								value="1"
 								min="1"
-								class="rounded-md w-5 text-center text-lg text-gray-900 bg-white focus:ring-2 focus:ring-zinc-500 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+								class="rounded-md w-12 text-center text-lg text-gray-900 bg-white focus:ring-2 focus:ring-zinc-500 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
 							/>
 							<span>/ <span id="max-page">1</span></span>
 						</label>
@@ -419,7 +461,7 @@
 							class="w-full py-3 px-4 flex items-center justify-between bg-gray-50 border-b border-gray-200"
 						>
 							<h1 class="text-xl font-bold text-gray-800">Request</h1>
-							<h2 id="size" class="text-sm text-gray-500 font-medium"></h2>
+							<h2 id="request-size" class="text-sm text-gray-500 font-medium"></h2>
 							<div class="flex gap-2">
 								<button
 									class="cursor-pointer hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200 p-1.5 transition-all duration-200 rounded-md"
@@ -451,7 +493,7 @@
 							class="w-full py-3 px-4 flex items-center justify-between bg-gray-50 border-b border-gray-200"
 						>
 							<h1 class="text-xl font-bold text-gray-800">Response</h1>
-							<h2 id="size" class="text-sm text-gray-500 font-medium"></h2>
+							<h2 id="response-size" class="text-sm text-gray-500 font-medium"></h2>
 							<div class="flex gap-2">
 								<button
 									class="cursor-pointer hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200 p-1.5 transition-all duration-200 rounded-md"

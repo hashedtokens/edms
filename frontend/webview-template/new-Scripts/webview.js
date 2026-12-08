@@ -28,6 +28,18 @@ const getMethodBadgeClasses = (method) => {
             return "bg-gray-100 text-gray-700 border border-gray-200";
     }
 };
+const setValueOrPlaceholder = (target, value, placeholder) => {
+    const text = value == null ? "" : String(value).trim();
+    target.replaceChildren();
+    if (text) {
+        target.textContent = text;
+        return;
+    }
+    const fallback = document.createElement("span");
+    fallback.className = "value-placeholder";
+    fallback.textContent = placeholder;
+    target.appendChild(fallback);
+};
 const showDetailPlaceholder = (show) => {
     const placeholder = document.getElementById("detail-placeholder");
     const content = document.getElementById("detail-content");
@@ -89,6 +101,9 @@ const loadResponsePanel = async (eid, rqIndex) => {
     responsePanel.innerHTML = `
 	 <pre class="text-sm whitespace-pre-wrap break-words">${JSON.stringify(responseD.body, null, 2)}</pre>
 	`;
+    const sizeEl = document.getElementById("response-size");
+    if (sizeEl)
+        sizeEl.innerText = String(responseD.meta_data.response_size ?? "");
 };
 const loadRequestPanel = async (eid, rqIndex) => {
     console.log("Loading request panel for EID:", eid, "RQ Index:", rqIndex + 1);
@@ -103,9 +118,9 @@ const loadRequestPanel = async (eid, rqIndex) => {
     requestPanel.innerHTML = `
 	 <pre class="text-sm whitespace-pre-wrap break-words">${JSON.stringify(requestD.body, null, 2)}</pre>
 	`;
-    const sizeEl = document.getElementById("size");
+    const sizeEl = document.getElementById("request-size");
     if (sizeEl)
-        sizeEl.innerText = String(requestD.meta_data.request_size);
+        sizeEl.innerText = String(requestD.meta_data.request_size ?? "");
     await loadResponsePanel(eid, rqIndex);
 };
 const loadRQno = (endpoint) => {
@@ -119,7 +134,7 @@ const loadRQno = (endpoint) => {
     RQnoTitle.className = "text-lg font-bold text-gray-800 m-10 rotate-90 whitespace-nowrap";
     RQnoTitle.innerText = "QP PAIRS";
     RQnoContainer.appendChild(RQnoTitle);
-    for (let i = 0; i < endpoint.qpPairs; i++) {
+    for (let i = 0; i < (endpoint.qpPairs ?? 0); i++) {
         const RQno = document.createElement("label");
         RQno.onclick = () => {
             document.querySelectorAll("#rq-number .rqno").forEach((item) => {
@@ -133,6 +148,12 @@ const loadRQno = (endpoint) => {
         RQno.innerText = `QP ${i + 1}`;
         RQnoContainer.appendChild(RQno);
     }
+    if (!(endpoint.qpPairs ?? 0)) {
+        const fallback = document.createElement("span");
+        fallback.className = "value-placeholder";
+        fallback.textContent = "No QP pairs provided";
+        RQnoContainer.appendChild(fallback);
+    }
 };
 const loadAnnotations = (endpoint) => {
     const method = endpoint.method;
@@ -143,20 +164,34 @@ const loadAnnotations = (endpoint) => {
     const annotationBox = document.getElementById("annotation-box");
     showDetailPlaceholder(false);
     if (eidBox)
-        eidBox.innerText = endpoint.eid;
-    if (crudBox)
-        crudBox.innerHTML = `<span class="inline-block ${methodBadgeClasses} px-3 py-1 rounded uppercase font-bold">${method}</span>`;
+        setValueOrPlaceholder(eidBox, endpoint.eid, "No endpoint ID");
+    if (crudBox) {
+        if (method?.trim()) {
+            crudBox.innerHTML = `<span class="inline-block ${methodBadgeClasses} px-3 py-1 rounded uppercase font-bold">${method}</span>`;
+        }
+        else {
+            setValueOrPlaceholder(crudBox, "", "Unknown method");
+        }
+    }
     if (pathBox)
-        pathBox.innerText = endpoint.path;
+        setValueOrPlaceholder(pathBox, endpoint.path, "No endpoint path");
     if (annotationBox)
-        annotationBox.innerText = endpoint.annotation;
+        setValueOrPlaceholder(annotationBox, endpoint.annotation, "No annotation provided");
 };
 const loadTags = (endpoint) => {
     const tagsList = document.getElementById("tags-list");
     if (!tagsList)
         return;
     tagsList.innerHTML = "";
-    (endpoint.tags ?? []).forEach((tag) => {
+    const tags = Array.isArray(endpoint.tags) ? endpoint.tags : [];
+    if (tags.length === 0) {
+        const fallback = document.createElement("span");
+        fallback.className = "value-placeholder";
+        fallback.textContent = "No tags provided";
+        tagsList.appendChild(fallback);
+        return;
+    }
+    tags.forEach((tag) => {
         const tagElement = document.createElement("span");
         tagElement.className =
             "inline-block bg-blue-200 text-blue-800 text-sm px-2 py-1 rounded-lg mr-2";
@@ -193,8 +228,17 @@ const renderEndpoints = (endpointsList) => {
     }
     endpointsContainer.innerHTML = "";
     console.time("rendering_time");
+    if (endpointsList.length === 0) {
+        const emptyState = document.createElement("div");
+        emptyState.className = "empty-results";
+        emptyState.textContent = "No endpoints match the current filters";
+        endpointsContainer.appendChild(emptyState);
+        console.timeEnd("rendering_time");
+        return;
+    }
     for (const endpoint of endpointsList) {
-        const words = endpoint.annotation.trim().split(/\s+/);
+        const annotation = endpoint.annotation?.trim() ?? "";
+        const words = annotation.split(/\s+/).filter(Boolean);
         const shortAnnotation = words.length > 4 ? words.slice(0, 4).join(" ") + "..." : words.join(" ");
         const method = endpoint.method;
         const methodBadgeClasses = getMethodBadgeClasses(method);
@@ -203,14 +247,31 @@ const renderEndpoints = (endpointsList) => {
             "endpoint-card w-full p-4 bg-gray-50 shadow-md border-2 border-gray-200 rounded-lg flex flex-col gap-2 cursor-pointer hover:bg-gray-100 transition";
         endpointCard.dataset["eid"] = endpoint.eid;
         endpointCard.classList.toggle("active", endpoint.eid === selectedEndpointEid);
-        endpointCard.innerHTML = `
-			<div class="flex justify-between">
-				<h1 class="rounded-sm px-2 py-1 uppercase font-bold ${methodBadgeClasses}">${endpoint.method.toLowerCase()}</h1>
-				<h2>ID : ${endpoint.eid}</h2>
-			</div>
-			<h2 class="text-xl">${endpoint.path}</h2>
-			<h3 class="text-sm text-gray-600">${shortAnnotation}</h3>
-		`;
+        const cardHeader = document.createElement("div");
+        cardHeader.className = "flex justify-between items-start gap-2";
+        if (method?.trim()) {
+            const methodBadge = document.createElement("h1");
+            methodBadge.className = `rounded-sm px-2 py-1 uppercase font-bold ${methodBadgeClasses}`;
+            methodBadge.textContent = method;
+            cardHeader.appendChild(methodBadge);
+        }
+        else {
+            const methodFallback = document.createElement("span");
+            methodFallback.className = "value-placeholder";
+            methodFallback.textContent = "Unknown method";
+            cardHeader.appendChild(methodFallback);
+        }
+        const endpointId = document.createElement("h2");
+        endpointId.className = "text-sm text-gray-600";
+        endpointId.textContent = endpoint.eid ? `ID: ${endpoint.eid}` : "No endpoint ID";
+        cardHeader.appendChild(endpointId);
+        const pathHeading = document.createElement("h2");
+        pathHeading.className = "text-xl";
+        setValueOrPlaceholder(pathHeading, endpoint.path, "No endpoint path");
+        const annotationHeading = document.createElement("h3");
+        annotationHeading.className = "text-sm text-gray-600";
+        setValueOrPlaceholder(annotationHeading, shortAnnotation, "No annotation provided");
+        endpointCard.append(cardHeader, pathHeading, annotationHeading);
         endpointCard.addEventListener("click", () => {
             selectedEndpointEid = endpoint.eid;
             addStyleForEndpointCard(endpointCard, endpoint.eid);
@@ -236,7 +297,7 @@ const updateMethodCounts = async () => {
     const currentPageSlice = allEndpointsIndex.slice(start, start + ENDPOINT_PER_PAGE);
     const details = await FetchEndpointsByIndex(currentPageSlice);
     details.forEach((ep) => {
-        const m = ep.method.toUpperCase();
+        const m = (ep.method ?? "").toUpperCase();
         if (m in counts)
             counts[m] = (counts[m] ?? 0) + 1;
         else
@@ -278,7 +339,7 @@ const applyCategoryFilter = async () => {
         const details = await FetchEndpointsByIndex(currentPageSlice);
         const filtered = [];
         details.forEach((d, idx) => {
-            if (d.method.toUpperCase() === selectedCategory) {
+            if ((d.method ?? "").toUpperCase() === selectedCategory) {
                 const entry = allEndpointsIndex[start + idx];
                 if (entry)
                     filtered.push(entry);

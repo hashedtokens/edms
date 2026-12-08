@@ -9,6 +9,89 @@
 		<title>HASHEDTOKEN - List View</title>
 		<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 		<style>
+			html,
+			body {
+				height: 100%;
+				margin: 0;
+				overflow: hidden;
+			}
+
+			main {
+				height: calc(100vh - 60px);
+				min-height: 0;
+				flex-wrap: wrap;
+				align-content: flex-start;
+			}
+
+			.main_navbar {
+				flex: 0 0 100%;
+			}
+
+			.left,
+			.right {
+				height: calc(100% - 60px);
+			}
+
+			.right {
+				min-width: 0;
+				min-height: 0;
+			}
+
+			.table-scroll {
+				flex: 1 1 auto;
+				min-height: 0;
+				max-height: none;
+				margin-top: 0;
+			}
+
+			table {
+				width: 100%;
+				min-width: 1050px;
+				max-width: 100%;
+				table-layout: fixed;
+			}
+
+			th,
+			td {
+				max-width: 320px;
+				overflow-wrap: anywhere;
+			}
+
+			th:nth-child(1), td:nth-child(1) { width: 11%; }
+			th:nth-child(2), td:nth-child(2) { width: 11%; }
+			th:nth-child(3), td:nth-child(3) { width: 21%; }
+			th:nth-child(4), td:nth-child(4) { width: 24%; }
+			th:nth-child(5), td:nth-child(5) { width: 9%; }
+			th:nth-child(6), td:nth-child(6) { width: 15%; }
+			th:nth-child(7), td:nth-child(7) { width: 9%; }
+
+			.pagination {
+				flex: 0 0 auto;
+				margin-top: 0;
+			}
+
+			.value-placeholder {
+				display: inline-flex;
+				align-items: center;
+				max-width: 100%;
+				padding: 0.15rem 0.5rem;
+				border: 1px dashed #cbd5e1;
+				border-radius: 9999px;
+				background: #f8fafc;
+				color: #64748b;
+				font-size: 0.75rem;
+				font-style: italic;
+				line-height: 1.4;
+				white-space: normal;
+			}
+
+			.empty-results-cell {
+				padding: 2.5rem 1rem;
+				color: #64748b;
+				text-align: center;
+				font-style: italic;
+			}
+
 			.inputGR.active {
 				background-color: white !important;
 				border: 2px solid #000000 !important;
@@ -109,7 +192,7 @@
 				class="w-full"
 			/>
 		</div>
-		<main class="flex w-full h-screen align-center flex-wrap">
+		<main class="flex w-full align-center">
 			<div class="main_navbar flex items-center justify-between w-full px-4 py-2">
 				<input
 					type="text"
@@ -229,9 +312,9 @@
 				</div>
 			</div>
 
-			<div class="left w-1/5 min-w-50 px-2">
+			<div class="left w-1/5 min-w-50 min-h-0 px-2">
 				<div class="endpointsTags bg-gray-100 overflow-x-hidden rounded-lg h-full">
-					<div
+				<div
 						class="w-full mb-4 flex px-2 justify-between items-center border-2 rounded-lg bg-slate-200 border-gray-300"
 					>
 						<h1 class="text-xl font-semibold">filters</h1>
@@ -300,24 +383,23 @@
 					</div>
 				</div>
 
-				<div
-					class="bg-white rounded-lg shadow-lg mt-6 px-4 h-full max-h-[80vh] overflow-y-auto w-full overflow-x-auto"
+					<div
+					class="table-scroll bg-white rounded-lg shadow-lg px-4 overflow-y-auto w-full overflow-x-auto"
 				>
-					<table class="min-w-max table-auto overflow-x-auto">
+					<table>
 						<thead class="bg-gray-300 sticky top-0">
 							<tr>
-								<th class="whitespace-nowrap w-[200px]">EID</th>
-								<th class="whitespace-nowrap">CRUD type</th>
-								<th class="whitespace-nowrap w-[300px]">Endpoint</th>
-								<th class="whitespace-nowrap w-[600px] text-ellipsis">Annotation</th>
-								<th class="whitespace-nowrap">QP Pairs</th>
-								<th class="whitespace-nowrap w-[300px]">Tags</th>
-								<th class="whitespace-nowrap">Size</th>
+								<th>EID</th>
+								<th>CRUD type</th>
+								<th>Endpoint</th>
+								<th>Annotation</th>
+								<th>QP Pairs</th>
+								<th>Tags</th>
+								<th>Status</th>
 							</tr>
 						</thead>
 						<tbody
 							id="endpointsTableBody"
-							class="max-h-[80vh] overflow-y-auto"
 						>
 							<tr>
 								<td class="text-gray-500">1</td>
