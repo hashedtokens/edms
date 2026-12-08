@@ -140,6 +140,35 @@
 				color: #fbbf24;
 			}
 
+			.value-placeholder {
+				display: inline-flex;
+				align-items: center;
+				max-width: 100%;
+				padding: 0.2rem 0.55rem;
+				border: 1px dashed rgba(148, 163, 184, 0.45);
+				border-radius: 9999px;
+				background: rgba(148, 163, 184, 0.08);
+				color: #94a3b8;
+				font-size: 0.75rem;
+				font-style: italic;
+				line-height: 1.4;
+				white-space: normal;
+			}
+
+			.empty-state:empty::before {
+				content: attr(data-empty-label);
+				display: inline-flex;
+				align-items: center;
+				max-width: 100%;
+				padding: 0.2rem 0.55rem;
+				border: 1px dashed rgba(148, 163, 184, 0.45);
+				border-radius: 9999px;
+				background: rgba(148, 163, 184, 0.08);
+				color: #94a3b8;
+				font-size: 0.75rem;
+				font-style: italic;
+			}
+
 			/* ========================================
 			   Light Theme Styles
 			======================================== */
@@ -244,6 +273,13 @@
 				color: #1d4ed8 !important;
 			}
 
+			body[data-theme="light"] .value-placeholder,
+			body[data-theme="light"] .empty-state:empty::before {
+				border-color: #cbd5e1;
+				background: #f1f5f9;
+				color: #64748b;
+			}
+
 			/* QP buttons */
 			body[data-theme="light"] .qp-btn {
 				background-color: #f8fafc !important;
@@ -341,7 +377,8 @@
 					</div>
 					<div
 						id="endpoint-path"
-						class="text-3xl font-semibold text-white mt-2 break-all"
+						class="empty-state text-3xl font-semibold text-white mt-2 break-all"
+						data-empty-label="No endpoint path provided"
 					></div>
 					<div
 						id="endpoint-id"
@@ -410,13 +447,15 @@
 					<div class="text-sm font-semibold text-slate-200 mb-3">Endpoint Tags</div>
 					<div
 						id="endpoint-tags"
-						class="flex flex-wrap gap-2"
+						class="empty-state flex flex-wrap gap-2"
+						data-empty-label="No tags provided"
 					></div>
 
 					<div class="text-sm font-semibold text-slate-200 mt-6 mb-3">Collection Tags</div>
 					<div
 						id="collection-tags"
-						class="flex flex-wrap gap-2"
+						class="empty-state flex flex-wrap gap-2"
+						data-empty-label="No collection tags provided"
 					></div>
 				</div>
 
@@ -428,8 +467,8 @@
 						</div>
 						<div class="flex items-center gap-3">
 							<span class="text-xs text-slate-400"
-								>Method: <span id="request-method"></span> | Size:
-								<span id="request-size"></span
+								>Method: <span id="request-method" class="empty-state" data-empty-label="Unavailable"></span> | Size:
+								<span id="request-size" class="empty-state" data-empty-label="Unavailable"></span
 							></span>
 							<button
 								id="copy-request"
@@ -441,7 +480,8 @@
 						</div>
 					</div>
 					<pre
-						class="request-panel language-json text-sm overflow-auto font-mono text-[#9AE6B4] whitespace-pre-wrap break-words"
+						class="request-panel language-json empty-state text-sm overflow-auto font-mono text-[#9AE6B4] whitespace-pre-wrap break-words"
+						data-empty-label="Select a query pair to view the request"
 					></pre>
 				</div>
 
@@ -456,8 +496,8 @@
 						</div>
 						<div class="flex items-center gap-3">
 							<span class="text-xs text-slate-400"
-								>Size: <span id="response-size"></span> | Time:
-								<span id="response-time"></span
+								>Size: <span id="response-size" class="empty-state" data-empty-label="Unavailable"></span> | Time:
+								<span id="response-time" class="empty-state" data-empty-label="Unavailable"></span
 							></span>
 							<button
 								id="copy-response"
@@ -469,13 +509,18 @@
 						</div>
 					</div>
 					<pre
-						class="response-panel language-json text-sm overflow-auto font-mono text-slate-200 whitespace-pre-wrap break-words"
+						class="response-panel language-json empty-state text-sm overflow-auto font-mono text-slate-200 whitespace-pre-wrap break-words"
+						data-empty-label="Response data is not available"
 					></pre>
 				</div>
 
 				<div class="rounded-xl border border-white/10 bg-[#0f1724] p-5 overflow-auto">
 					<div class="text-sm font-semibold text-slate-200 mb-3">QP</div>
-					<div id="detail-panel"></div>
+					<div
+						id="detail-panel"
+						class="empty-state"
+						data-empty-label="No QP pairs provided"
+					></div>
 				</div>
 			</div>
 		</main>
@@ -499,6 +544,18 @@
 
 			const methodBadge = (method) =>
 				`<span class="method-badge method-${method}">${method}</span>`;
+
+			const appendValueOrPlaceholder = (cell, value, placeholder) => {
+				const text = value == null ? "" : String(value).trim();
+				if (text) {
+					cell.textContent = text;
+					return;
+				}
+				const fallback = document.createElement("span");
+				fallback.className = "value-placeholder";
+				fallback.textContent = placeholder;
+				cell.appendChild(fallback);
+			};
 
 			const findPathForEid = (grouped, eid, preferredPath) => {
 				if (preferredPath && grouped?.[preferredPath]) {
@@ -560,6 +617,12 @@
 					span.textContent = tag;
 					container.appendChild(span);
 				});
+				if (all.size === 0) {
+					const fallback = document.createElement("span");
+					fallback.className = "value-placeholder";
+					fallback.textContent = "No collection tags provided";
+					container.appendChild(fallback);
+				}
 			};
 
 			const renderMethodTable = () => {
@@ -569,13 +632,25 @@
 					const tr = document.createElement("tr");
 					tr.className = "method-row";
 					tr.dataset.method = method;
-					tr.innerHTML = `
-						<td>${item.eid || ""}</td>
-						<td>${methodBadge(method)}</td>
-						<td>${item.qpPairs ?? ""}</td>
-						<td>${(item.tags || []).join(", ")}</td>
-						<td>${item.annotation || ""}</td>
-					`;
+					const eidCell = document.createElement("td");
+					appendValueOrPlaceholder(eidCell, item.eid, "No endpoint ID");
+					const methodCell = document.createElement("td");
+					methodCell.innerHTML = methodBadge(method);
+					const qpCell = document.createElement("td");
+					appendValueOrPlaceholder(qpCell, item.qpPairs, "Not available");
+					const tagsCell = document.createElement("td");
+					appendValueOrPlaceholder(
+						tagsCell,
+						Array.isArray(item.tags) ? item.tags.join(", ") : "",
+						"No tags provided",
+					);
+					const annotationCell = document.createElement("td");
+					appendValueOrPlaceholder(
+						annotationCell,
+						item.annotation,
+						"No annotation provided",
+					);
+					tr.append(eidCell, methodCell, qpCell, tagsCell, annotationCell);
 					tr.addEventListener("click", () => selectMethod(method));
 					tbody.appendChild(tr);
 				});
@@ -592,6 +667,12 @@
 					span.textContent = tag;
 					container.appendChild(span);
 				});
+				if (!Array.isArray(tags) || tags.length === 0) {
+					const fallback = document.createElement("span");
+					fallback.className = "value-placeholder";
+					fallback.textContent = "No tags provided";
+					container.appendChild(fallback);
+				}
 			};
 
 			const selectMethod = (method) => {
@@ -628,6 +709,13 @@
 						renderRequestPanel(item.eid, i);
 					});
 					container.appendChild(btn);
+				}
+				if (!item.qpPairs) {
+					const fallback = document.createElement("span");
+					fallback.className = "value-placeholder";
+					fallback.textContent = "No QP pairs provided";
+					container.appendChild(fallback);
+					return;
 				}
 				const first = container.querySelector(".qp-btn");
 				if (first) first.click();
@@ -700,8 +788,8 @@
 									? "status-client"
 									: "status-server");
 					} else {
-						status.textContent = "";
-						status.className = "hidden status-badge";
+						status.textContent = "Status unavailable";
+						status.className = "status-badge value-placeholder";
 					}
 					updateSizeStat();
 				} catch (error) {
