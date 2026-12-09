@@ -8,12 +8,15 @@ The part of EDMS that talks to the cloud.
 It has the same shape as EDMS (webserver, IPC, compute), runs in its own
 Docker image on the same network, and keeps no data of its own.
 
-This is the skeleton: no cloud connection or WebRTC yet.
+Files can be transferred over WebRTC. There is no cloud connection yet: the two
+sides exchange their offer and answer through files, so for now both must use
+the same work folder (one Relay).
 
 ```
 compute/     relay-child: one process per task
 webserver/   relay-server: routes, config, task queue
 config.yaml  settings
+turn.example.yaml  TURN settings; copy to turn.yaml (never committed)
 ```
 
 ## Run
@@ -39,8 +42,35 @@ RELAY_CONFIG_PATH=../config.yaml cargo run
 | GET | `/health` | `ok` while the Relay is up |
 | GET | `/status` | Whether EDMS was reachable at the last check, and how many tasks are running and queued |
 | POST | `/tasks/ping` | Body `{}` or `{"wait_ms":2000}`. Runs an empty task in a child process. **202** `{job_id}`, or **503** when full |
+| POST | `/share/send` | `{"session","file","relay_only"?}`. Sends `outbox/<file>`. **202** `{job_id}` |
+| POST | `/share/receive` | `{"session","relay_only"?}`. Takes the file into `import/<session>/`. **202** `{job_id}` |
 | GET | `/tasks/:job_id` | `{job_id, task, status, result, error}`; status is `queued`, `running`, `done` or `failed` |
 | POST | `/internal/callback` | Used by `relay-child`; refused from other machines |
+
+## File transfer
+
+1. Put the file in the work folder's `outbox/` (`work/outbox/`).
+2. `POST /share/send` with a session name (letters, digits, `-`, `_`) and the file name.
+3. `POST /share/receive` with the same session.
+4. `GET /tasks/:job_id` on either: the result is `{file, bytes, sha256, seconds}`.
+
+In Docker:
+
+```
+docker cp my.zip hashedtokens-edms-relay:/app/work/outbox/
+```
+
+The file is checked with SHA-256 and only then moved out of `tmp/`; a failed
+transfer leaves nothing behind. Nothing is mounted, so recreating the container
+clears the work folder.
+
+**TURN** is used when a direct connection isn't possible. Only UDP works: the
+`webrtc` crate skips TCP and TLS TURN addresses. `"relay_only": true` forces the
+traffic through TURN, to test it. In Docker:
+`docker cp turn.yaml hashedtokens-edms-relay:/app/turn.yaml`.
+
+Each transfer holds a task slot on each side it runs on, so `max_running` must
+be at least 2 to send and receive on one Relay.
 
 ## Buffering
 
@@ -54,4 +84,5 @@ so a restart forgets them.
 - Connect to the cloud: API key, user email and cloud URL from the UI, over
   REST, with the EDMS instance ID. The reply gives that session's WebRTC
   settings.
-- WebRTC transfer as a `relay-child` task.
+- Swap the signaling files for the cloud server.
+- Decide how files get from EDMS into the outbox.

@@ -15,4 +15,10 @@ edms:
 tasks:
   max_running: 4
   max_queued: 16
-  timeout_seconds: 600
+  timeout_seconds: 3600
+
+# File transfers. Relative paths are from this file's folder.
+# turn_file holds the TURN password: see turn.example.yaml. Never commit it.
+share:
+  work_dir: work
+  turn_file: turn.yaml

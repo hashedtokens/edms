@@ -4,6 +4,7 @@
 
 mod config;
 mod jobs;
+mod share;
 
 use axum::{
     extract::{ConnectInfo, Path, State},
@@ -22,6 +23,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 struct AppState {
     jobs: jobs::Jobs,
     edms: Arc<RwLock<EdmsLink>>,
+    share: config::Share,
 }
 
 /// The result of the last check on the EDMS webserver.
@@ -38,7 +40,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = config::load()?;
 
     let jobs = jobs::Jobs::new(&config.tasks, child_path(), config.server.port);
-    let state = AppState { jobs, edms: Arc::default() };
+    let state = AppState { jobs, edms: Arc::default(), share: config.share.clone() };
+
+    // so there is somewhere to put files before the first transfer
+    std::fs::create_dir_all(state.share.work_dir.join("outbox"))?;
 
     tokio::spawn(watch_edms(config.edms.clone(), state.edms.clone()));
 
@@ -46,6 +51,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/health", get(health))
         .route("/status", get(status))
         .route("/tasks/ping", post(ping))
+        .route("/share/send", post(share::send))
+        .route("/share/receive", post(share::receive))
         .route("/tasks/:job_id", get(get_task))
         .route("/internal/callback", post(callback))
         .with_state(state);
@@ -108,7 +115,11 @@ async fn status(State(state): State<AppState>) -> Json<Value> {
 /// Runs a do-nothing task in a child process: a check of the whole path.
 /// Body: `{}` or `{"wait_ms": 2000}`.
 async fn ping(State(state): State<AppState>, Json(payload): Json<Value>) -> (StatusCode, Json<Value>) {
-    match state.jobs.submit("ping", payload) {
+    submit(&state, "ping", payload)
+}
+
+fn submit(state: &AppState, task: &str, payload: Value) -> (StatusCode, Json<Value>) {
+    match state.jobs.submit(task, payload) {
         Some(job_id) => (StatusCode::ACCEPTED, Json(json!({ "ok": true, "job_id": job_id }))),
         None => (
             StatusCode::SERVICE_UNAVAILABLE,
