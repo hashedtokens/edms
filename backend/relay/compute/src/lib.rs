@@ -5,4 +5,5 @@
 //! to the child's stdin, and the child POSTs an [`IpcCallback`] back.
 
 pub mod ipc;
+pub mod share;
 pub mod tasks;

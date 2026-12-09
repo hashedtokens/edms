@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -6,6 +7,21 @@ pub struct Config {
     pub server: Server,
     pub edms: Edms,
     pub tasks: Tasks,
+    pub share: Share,
+}
+
+/// File transfers. Relative paths are from the config file's folder.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Share {
+    pub work_dir: PathBuf,
+    pub turn_file: PathBuf,
+}
+
+impl Default for Share {
+    fn default() -> Self {
+        Self { work_dir: "work".into(), turn_file: "turn.yaml".into() }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -47,7 +63,7 @@ impl Default for Edms {
 
 impl Default for Tasks {
     fn default() -> Self {
-        Self { max_running: 4, max_queued: 16, timeout_seconds: 600 }
+        Self { max_running: 4, max_queued: 16, timeout_seconds: 3600 }
     }
 }
 
@@ -64,6 +80,9 @@ pub fn load() -> Result<Config, String> {
     if let Ok(url) = std::env::var("RELAY_EDMS_URL") {
         config.edms.url = url;
     }
+    let base = Path::new(&path).parent().unwrap_or(Path::new(""));
+    config.share.work_dir = base.join(&config.share.work_dir);
+    config.share.turn_file = base.join(&config.share.turn_file);
     Ok(config)
 }
 

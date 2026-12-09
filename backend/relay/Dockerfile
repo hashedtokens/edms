@@ -1,4 +1,4 @@
-FROM rust:1.90-bookworm AS builder
+FROM rust:1.91-bookworm AS builder
 
 WORKDIR /relay
 COPY compute ./compute
@@ -15,6 +15,7 @@ WORKDIR /app
 COPY --from=builder /relay/webserver/target/release/relay-server .
 COPY --from=builder /relay/compute/target/release/relay-child .
 COPY config.yaml .
+RUN mkdir -p work/outbox
 
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s CMD curl -fsS http://localhost:3001/health || exit 1
