@@ -1,0 +1,18 @@
+# Relay Server settings. Anything left out takes the value shown here.
+# No secrets in this file: the API key and email come from the UI.
+
+server:
+  host: 0.0.0.0
+  port: 3001
+
+# The EDMS webserver next to the Relay. In Docker, RELAY_EDMS_URL overrides url.
+edms:
+  url: http://localhost:3000
+  ping_seconds: 30   # every 3 seconds while EDMS is not answering
+
+# Buffering: tasks run at once, tasks allowed to wait, and the longest a task
+# may take. Beyond max_running + max_queued, new work is refused (503).
+tasks:
+  max_running: 4
+  max_queued: 16
+  timeout_seconds: 600

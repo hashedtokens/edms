@@ -36,6 +36,23 @@ services:
     networks:
       - hashedtokens-edms
 
+  # The Relay Server: everything between this EDMS and the cloud. It keeps no
+  # data, so nothing is mounted. Published on this machine only.
+  relay:
+    build:
+      context: ../backend/relay
+    image: hashedtokens-edms-relay:v1.0
+    container_name: hashedtokens-edms-relay
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      - webserver
+    environment:
+      - RUST_LOG=info
+      - RELAY_EDMS_URL=http://webserver:3000
+    networks:
+      - hashedtokens-edms
+
   frontend:
     build:
       context: ../frontend
