@@ -67,6 +67,14 @@ Static, no-param metadata routes — mostly a place for the frontend to sanity-c
 
 ---
 
+## Sharing
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/share/prepare` | `{"type":"collection"\|"repo"\|"webview","name"}` | Exports it (the two-way format), zips it and sends the zip to the Relay Server's outbox. **202** `{job_id, file, endpoints, members_without_endpoint}`; follow `GET /jobs/:id` (op `share_prepare`), whose result has `file`, `bytes`, `size`, `files_in_zip` and `export` (`endpoints`, `missing_eqp_data`). Then send `file` with the Relay's `POST /share/send`. The temporary export is removed afterwards. **400** unknown or empty item; **503** the Relay isn't answering. An export job runs as part of it, so it also shows in `/jobs`. The Relay's address is `EDMS_RELAY_URL` (default `http://localhost:3001`) |
+
+The zip holds the export's contents at the top, so the receiver imports it as it is: put it in `storage/imports/compressed/{collections,repo,webview}/` and call that type's import route with `{"zip": "<file>"}`.
+
 ## Endpoints
 
 The only way endpoint definitions currently enter the system — Import (below) extracts files to disk but does not create DB rows yet.

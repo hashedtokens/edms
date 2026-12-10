@@ -404,6 +404,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/reports/:endpoint_id/export", post(export_eqp_report))
         .route("/import-export/table", get(import_export_table))
         .route("/import-export/check", post(import_export_check))
+        .route("/share/prepare", post(handlers::share::prepare))
         .route("/jobs", get(list_jobs))
         .route("/jobs/ws", get(ws_jobs))
         // Dev API: push one QP for one endpoint without the UI. The paths

@@ -87,6 +87,11 @@ pub async fn send(req: &ShareRequest) -> Result<Transferred> {
     }
     .await;
     signal.clear();
+    // Delivered, so the copy in the outbox has done its job. A failed send
+    // keeps it, to be tried again.
+    if outcome.is_ok() {
+        let _ = std::fs::remove_file(&path);
+    }
     outcome
 }
 
