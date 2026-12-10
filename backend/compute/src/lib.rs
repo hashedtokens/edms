@@ -14,6 +14,8 @@ pub mod view_io;
 pub mod audit_orphanedEIDs;
 pub mod file_converter;
 pub mod share_upload;
+#[path = "share_meta-data.rs"]
+pub mod share_meta_data;
 
 pub mod qp_service;
 

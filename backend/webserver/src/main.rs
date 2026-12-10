@@ -25,6 +25,7 @@ use edms::schema::initialize_schema_from_core;
 use std::{net::SocketAddr, sync::Arc};
 
 use handlers::{
+    instance::get_instance,
     bookmarks::{remove_from_collection, save_to_collection, ws_load_collection},
     callback::ipc_callback,
     collection_ie::{export_collection_data, import_collection_takeout},
@@ -254,6 +255,11 @@ async fn main() -> anyhow::Result<()> {
         .with_writer(move || log_writer.clone())
         .init();
 
+    // Made on first start, so the ID exists before anything asks for it.
+    if let Err(e) = handlers::instance::load_or_create(&root) {
+        tracing::warn!("instance ID not available: {e}");
+    }
+
     let db_path = std::env::var("EDMS_DB_PATH").unwrap_or_else(|_| "edms.db".to_string());
 
 
@@ -319,6 +325,7 @@ async fn main() -> anyhow::Result<()> {
 
     let app = Router::new()
         .route("/home", get(home))
+        .route("/instance", get(get_instance))
         .route("/endpoints/create", post(create_endpoint))
         .route("/endpoints/lookup", get(lookup_endpoint))
         .route("/endpoints/:endpoint_id/delete", post(delete_endpoint))

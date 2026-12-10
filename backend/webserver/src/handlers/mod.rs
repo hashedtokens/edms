@@ -1,4 +1,5 @@
 pub mod health;
+pub mod instance;
 pub mod hello;
 pub mod echo;
 pub mod endpoints;
