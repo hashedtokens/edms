@@ -29,7 +29,7 @@ pub fn prepare(work_dir: &std::path::Path) -> std::io::Result<()> {
     Ok(())
 }
 
-fn valid_name(name: &str) -> bool {
+pub(crate) fn valid_name(name: &str) -> bool {
     name.len() <= 128
         && name.ends_with(".zip")
         && !name.starts_with('.')

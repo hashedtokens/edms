@@ -15,6 +15,7 @@ pub mod dev_api;
 pub mod logs;
 pub mod repo;
 pub mod share;
+pub mod share_cloud;
 pub mod report_export;
 pub mod tags;
 pub mod test_view;

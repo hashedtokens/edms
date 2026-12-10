@@ -12,6 +12,7 @@ path = "src/main.rs"
 # copied into this image during the Docker multi-stage build
 
 [dependencies]
+futures-util = "0.3"
 compute = {path = "../compute"}
 axum = { version = "0.7", features = ["ws"] }
 tokio = { version = "1.37", features = ["full"] }

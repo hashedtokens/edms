@@ -81,6 +81,15 @@ Static, no-param metadata routes — mostly a place for the frontend to sanity-c
 
 The zip holds the export's contents at the top, so the receiver imports it as it is: put it in `storage/imports/compressed/{collections,repo,webview}/` and call that type's import route with `{"zip": "<file>"}`.
 
+The rest of these are called by the Relay during a share through the cloud (see `relay/README.md`):
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/share/meta?type=&name=` | `{ok, share}`: size, type, annotation, tags, segments and method counts, reported to the cloud before a share. **400** unknown name |
+| POST | `/share/inbox/:type/:file` | A received zip, as `application/zip`, into `storage/imports/compressed/{collections,repo,webview}/`. It is not imported. **201**; **200** the same file again; **409** a different file of that name; **413** over 2 GB |
+| POST | `/share/events` | A JSON object, added to `share-audit.log` at the top of the storage folder with the time |
+| GET | `/share/audit` | The share log, newest first (last 200) |
+
 ## Endpoints
 
 The only way endpoint definitions currently enter the system — Import (below) extracts files to disk but does not create DB rows yet.
