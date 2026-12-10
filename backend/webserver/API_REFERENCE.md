@@ -73,6 +73,23 @@ Static, no-param metadata routes — mostly a place for the frontend to sanity-c
 |---|---|---|
 | GET | `/instance` | `{ok, instance_id, created_at}`. A UUID that tells the cloud which EDMS this is. Made on first start and kept in `instance.json` at the top of the storage folder, so it survives restarts and rebuilds; deleting that file gives a new ID. Not a secret and not a login. Takeouts and exports don't include it. **500** if the file is damaged (it is never overwritten) |
 
+## Sharing
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/share/prepare` | `{"type":"collection"\|"repo"\|"webview","name"}` | Exports it (the two-way format), zips it and sends the zip to the Relay Server's outbox. **202** `{job_id, file, endpoints, members_without_endpoint}`; follow `GET /jobs/:id` (op `share_prepare`), whose result has `file`, `bytes`, `size`, `files_in_zip` and `export` (`endpoints`, `missing_eqp_data`). Then send `file` with the Relay's `POST /share/send`. The temporary export is removed afterwards. **400** unknown or empty item; **503** the Relay isn't answering. An export job runs as part of it, so it also shows in `/jobs`. The Relay's address is `EDMS_RELAY_URL` (default `http://localhost:3001`) |
+
+The zip holds the export's contents at the top, so the receiver imports it as it is: put it in `storage/imports/compressed/{collections,repo,webview}/` and call that type's import route with `{"zip": "<file>"}`.
+
+The rest of these are called by the Relay during a share through the cloud (see `relay/README.md`):
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/share/meta?type=&name=` | `{ok, share}`: size, type, annotation, tags, segments and method counts, reported to the cloud before a share. **400** unknown name |
+| POST | `/share/inbox/:type/:file` | A received zip, as `application/zip`, into `storage/imports/compressed/{collections,repo,webview}/`. It is not imported. **201**; **200** the same file again; **409** a different file of that name; **413** over 2 GB |
+| POST | `/share/events` | A JSON object, added to `share-audit.log` at the top of the storage folder with the time |
+| GET | `/share/audit` | The share log, newest first (last 200) |
+
 ## Endpoints
 
 The only way endpoint definitions currently enter the system — Import (below) extracts files to disk but does not create DB rows yet.

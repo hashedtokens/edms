@@ -10,6 +10,7 @@ fn request(work_dir: &Path, file: Option<&str>) -> ShareRequest {
         file: file.map(str::to_string),
         turn: None,
         relay_only: false,
+        cloud: None,
     }
 }
 
@@ -30,6 +31,7 @@ async fn a_file_arrives_whole() {
     assert_eq!(std::fs::read(work.join("import/t1/data.zip")).unwrap(), data);
     assert!(!work.join("tmp/t1").exists());
     assert!(!work.join("signal/t1").exists());
+    assert!(!work.join("outbox/data.zip").exists(), "sent, so removed from the outbox");
 }
 
 #[tokio::test]

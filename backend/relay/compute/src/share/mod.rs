@@ -5,7 +5,7 @@
 //!
 //! ```text
 //! outbox/            files ready to be sent
-//! signal/<session>/  the offer and answer (stands in for the cloud for now)
+//! signal/<session>/  the offer and answer, when there is no cloud
 //! tmp/<session>/     a file while it arrives
 //! import/<session>/  a file that arrived whole
 //! ```
@@ -20,6 +20,7 @@ use signaling::Signal;
 use std::path::PathBuf;
 use std::time::Duration;
 
+pub use signaling::CloudSignal;
 pub use transfer::Transferred;
 
 /// How long to wait for the other side's offer or answer.
@@ -47,6 +48,9 @@ pub struct ShareRequest {
     /// Force the traffic through TURN, to test it.
     #[serde(default)]
     pub relay_only: bool,
+    /// Swap the connection details through the cloud rather than files.
+    #[serde(default)]
+    pub cloud: Option<CloudSignal>,
 }
 
 /// A session becomes a folder name.
@@ -69,14 +73,14 @@ pub async fn send(req: &ShareRequest) -> Result<Transferred> {
         bail!("there is no file {name:?} in the outbox");
     }
 
-    let signal = Signal::new(&req.work_dir, &req.session);
+    let signal = Signal::new(&req.work_dir, &req.session, req.cloud.as_ref())?;
     signal.reset()?;
     let outcome = async {
         let mut peer = peer::connect(req.turn.as_ref(), req.relay_only).await?;
         let channel = peer.connection.create_data_channel("share", None).await?;
         let offer = peer.connection.create_offer(None).await?;
         peer.connection.set_local_description(offer).await?;
-        signal.put("offer", &peer.local_description(req.relay_only).await?)?;
+        signal.put("offer", &peer.local_description(req.relay_only).await?).await?;
 
         let answer = signal.wait_for("answer", SIGNAL_TIMEOUT).await?;
         peer.connection.set_remote_description(answer).await?;
@@ -87,20 +91,25 @@ pub async fn send(req: &ShareRequest) -> Result<Transferred> {
     }
     .await;
     signal.clear();
+    // Delivered, so the copy in the outbox has done its job. A failed send
+    // keeps it, to be tried again.
+    if outcome.is_ok() {
+        let _ = std::fs::remove_file(&path);
+    }
     outcome
 }
 
 /// Waits for the sender's offer, answers it and takes the file.
 pub async fn receive(req: &ShareRequest) -> Result<Transferred> {
     check_session(&req.session)?;
-    let signal = Signal::new(&req.work_dir, &req.session);
+    let signal = Signal::new(&req.work_dir, &req.session, req.cloud.as_ref())?;
 
     let offer = signal.wait_for("offer", SIGNAL_TIMEOUT).await?;
     let mut peer = peer::connect(req.turn.as_ref(), req.relay_only).await?;
     peer.connection.set_remote_description(offer).await?;
     let answer = peer.connection.create_answer(None).await?;
     peer.connection.set_local_description(answer).await?;
-    signal.put("answer", &peer.local_description(req.relay_only).await?)?;
+    signal.put("answer", &peer.local_description(req.relay_only).await?).await?;
 
     let channel = tokio::time::timeout(SIGNAL_TIMEOUT, peer.channels.recv())
         .await
