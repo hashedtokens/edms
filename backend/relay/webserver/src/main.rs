@@ -4,6 +4,7 @@
 
 mod config;
 mod jobs;
+mod outbox;
 mod share;
 
 use axum::{
@@ -43,7 +44,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let state = AppState { jobs, edms: Arc::default(), share: config.share.clone() };
 
     // so there is somewhere to put files before the first transfer
-    std::fs::create_dir_all(state.share.work_dir.join("outbox"))?;
+    // (and nothing half-uploaded left from before a restart)
+    outbox::prepare(&state.share.work_dir)?;
 
     tokio::spawn(watch_edms(config.edms.clone(), state.edms.clone()));
 
@@ -51,6 +53,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/health", get(health))
         .route("/status", get(status))
         .route("/tasks/ping", post(ping))
+        .route("/share/outbox/:file", post(outbox::upload))
         .route("/share/send", post(share::send))
         .route("/share/receive", post(share::receive))
         .route("/tasks/:job_id", get(get_task))

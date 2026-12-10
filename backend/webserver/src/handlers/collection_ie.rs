@@ -172,7 +172,7 @@ pub async fn export_collection_data(
     respond(&state, StatusCode::ACCEPTED, res)
 }
 
-fn export_blocking(state: &AppState, name: &str, dest_name: Option<&str>, overwrite: bool) -> Result<Value, IeError> {
+pub(crate) fn export_blocking(state: &AppState, name: &str, dest_name: Option<&str>, overwrite: bool) -> Result<Value, IeError> {
     let dest_name = dest_name.map(str::trim).filter(|d| !d.is_empty()).unwrap_or(name);
     validate_folder_name(dest_name, "Export name")?;
 
