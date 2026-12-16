@@ -14,6 +14,7 @@ pub mod dataview;
 pub mod dev_api;
 pub mod logs;
 pub mod repo;
+pub mod share;
 pub mod report_export;
 pub mod tags;
 pub mod test_view;

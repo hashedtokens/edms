@@ -33,6 +33,8 @@ services:
       - RUST_LOG=info
       - EDMS_DB_PATH=/app/data/edms.db
       - EDMS_ROOT=/app/edms_root
+      # Where prepared shares are sent.
+      - EDMS_RELAY_URL=http://relay:3001
     networks:
       - hashedtokens-edms
 

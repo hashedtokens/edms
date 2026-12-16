@@ -42,6 +42,7 @@ RELAY_CONFIG_PATH=../config.yaml cargo run
 | GET | `/health` | `ok` while the Relay is up |
 | GET | `/status` | Whether EDMS was reachable at the last check, and how many tasks are running and queued |
 | POST | `/tasks/ping` | Body `{}` or `{"wait_ms":2000}`. Runs an empty task in a child process. **202** `{job_id}`, or **503** when full |
+| POST | `/share/outbox/:file` | The zip to send, as `application/zip`. EDMS calls this. **201**; **409** if it is already there, **413** over `share.max_upload_mb` |
 | POST | `/share/send` | `{"session","file","relay_only"?}`. Sends `outbox/<file>`. **202** `{job_id}` |
 | POST | `/share/receive` | `{"session","relay_only"?}`. Takes the file into `import/<session>/`. **202** `{job_id}` |
 | GET | `/tasks/:job_id` | `{job_id, task, status, result, error}`; status is `queued`, `running`, `done` or `failed` |
@@ -49,7 +50,8 @@ RELAY_CONFIG_PATH=../config.yaml cargo run
 
 ## File transfer
 
-1. Put the file in the work folder's `outbox/` (`work/outbox/`).
+1. Get the file into the outbox: EDMS does it with `POST /share/prepare` (port 3000),
+   or copy one into `work/outbox/`. It is removed from there once sent.
 2. `POST /share/send` with a session name (letters, digits, `-`, `_`) and the file name.
 3. `POST /share/receive` with the same session.
 4. `GET /tasks/:job_id` on either: the result is `{file, bytes, sha256, seconds}`.
@@ -85,4 +87,4 @@ so a restart forgets them.
   REST, with the EDMS instance ID. The reply gives that session's WebRTC
   settings.
 - Swap the signaling files for the cloud server.
-- Decide how files get from EDMS into the outbox.
+- Bring a received zip back into EDMS and import it.

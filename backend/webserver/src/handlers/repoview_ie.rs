@@ -335,7 +335,7 @@ fn refresh_tables_for_takeout(state: &AppState, name: &str, dir: &std::path::Pat
 }
 
 /// `with_manifest` is what makes it an export (two-way) rather than a takeout.
-fn takeout_blocking(
+pub(crate) fn takeout_blocking(
     flavor: Flavor,
     state: &AppState,
     name: &str,

@@ -30,6 +30,7 @@ async fn a_file_arrives_whole() {
     assert_eq!(std::fs::read(work.join("import/t1/data.zip")).unwrap(), data);
     assert!(!work.join("tmp/t1").exists());
     assert!(!work.join("signal/t1").exists());
+    assert!(!work.join("outbox/data.zip").exists(), "sent, so removed from the outbox");
 }
 
 #[tokio::test]

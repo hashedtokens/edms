@@ -22,3 +22,4 @@ tasks:
 share:
   work_dir: work
   turn_file: turn.yaml
+  max_upload_mb: 2048   # the largest zip EDMS may hand over

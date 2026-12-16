@@ -16,11 +16,13 @@ pub struct Config {
 pub struct Share {
     pub work_dir: PathBuf,
     pub turn_file: PathBuf,
+    /// The largest zip EDMS may put in the outbox.
+    pub max_upload_mb: u64,
 }
 
 impl Default for Share {
     fn default() -> Self {
-        Self { work_dir: "work".into(), turn_file: "turn.yaml".into() }
+        Self { work_dir: "work".into(), turn_file: "turn.yaml".into(), max_upload_mb: 2048 }
     }
 }
 
