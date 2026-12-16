@@ -1,0 +1,36 @@
+{
+  "name": "hashedtokens-edms",
+  "version": "1.0.0",
+  "description": "TypeScript client for the HashedTokens EDMS API",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "browser": "dist/edms.min.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc && esbuild src/index.ts --platform=node --format=esm --outfile=dist/index.mjs && esbuild src/index.ts --bundle --platform=browser --format=iife --global-name=EDMS --outfile=dist/edms.min.js",
+    "test": "npm run build"
+  },
+  "keywords": [
+    "edms",
+    "typescript",
+    "api"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
