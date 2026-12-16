@@ -196,6 +196,8 @@ pub async fn send(req: &ShareRequest) -> Result<Transferred> {
 
             let answer = signal.wait_for("answer", SIGNAL_TIMEOUT).await?;
             let code = check_code(&offer.sdp, &answer.sdp);
+            peer::summarise("our", &offer.sdp);
+            peer::summarise("their", &answer.sdp);
             peer.connection.set_remote_description(answer).await?;
             *pump.lock().unwrap() = Some(forward_candidates(&signal, &peer));
             if req.room.is_some() {
@@ -241,11 +243,13 @@ pub async fn receive(req: &ShareRequest) -> Result<Transferred> {
         let pump = std::sync::Mutex::new(None);
         let lost = peer.lost_signal();
         let result = peer::unless_lost(lost, async {
-            peer.connection.set_remote_description(offer.clone()).await?;
+            peer::summarise("their", &offer.sdp);
+        peer.connection.set_remote_description(offer.clone()).await?;
             *pump.lock().unwrap() = Some(forward_candidates(&signal, &peer));
             let answer = peer.connection.create_answer(None).await?;
             peer.connection.set_local_description(answer).await?;
             let answer = peer.local_description(req.relay_only).await?;
+            peer::summarise("our", &answer.sdp);
             signal.put("answer", &answer).await?;
             if req.room.is_some() {
                 compare(req, &check_code(&offer.sdp, &answer.sdp), false).await?;

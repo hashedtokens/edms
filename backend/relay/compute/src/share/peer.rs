@@ -62,14 +62,6 @@ pub async fn unless_lost<T>(
     }
 }
 
-/// The address of the network card that reaches the internet (nothing is sent).
-fn local_ip() -> String {
-    std::net::UdpSocket::bind("0.0.0.0:0")
-        .and_then(|s| s.connect("8.8.8.8:80").and_then(|_| s.local_addr()))
-        .map(|a| a.ip().to_string())
-        .unwrap_or_else(|_| "127.0.0.1".to_string())
-}
-
 pub async fn connect(turn: Option<&Turn>, stun: &[String], relay_only: bool) -> Result<Peer> {
     let mut ice_servers = Vec::new();
     if let Some(turn) = turn {
@@ -102,12 +94,39 @@ pub async fn connect(turn: Option<&Turn>, stun: &[String], relay_only: bool) -> 
         .with_runtime(Arc::new(BigBuffers {
             inner: default_runtime().ok_or_else(|| anyhow!("no async runtime"))?,
         }))
-        .with_udp_addrs(vec![format!("{}:0", local_ip())])
+        // every real network interface (the library skips loopback and link-local ones):
+        // one address picked by guessing the route left some PCs with no usable address at all
+        .with_udp_addrs(vec!["0.0.0.0:0"])
         .with_data_channel_send_buffer_limit(SEND_BUFFER_LIMIT)
         .build()
         .await?;
 
     Ok(Peer { connection: Arc::new(connection), gathered, channels, lost })
+}
+
+/// What a description offers, by kind. A local address shows only its first two
+/// numbers (enough to see whether two PCs share a network); public ones are not shown.
+pub fn summarise(who: &str, sdp: &str) {
+    let mut parts = Vec::new();
+    for line in sdp.lines().filter(|l| l.starts_with("a=candidate")) {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        let (Some(address), Some(kind), Some(proto)) = (fields.get(4), fields.iter().position(|f| *f == "typ").and_then(|i| fields.get(i + 1)), fields.get(2)) else { continue };
+        let shown = match *kind {
+            "host" => {
+                let octets: Vec<&str> = address.split('.').collect();
+                if octets.len() == 4 && (octets[0] == "192" || octets[0] == "10" || octets[0] == "172" || octets[0] == "169") {
+                    format!("{}.{}.x.x", octets[0], octets[1])
+                } else if address.ends_with(".local") {
+                    "hidden-name".to_string()
+                } else {
+                    "other".to_string()
+                }
+            }
+            _ => String::new(),
+        };
+        parts.push(format!("{kind}/{proto}{}{}", if shown.is_empty() { "" } else { " " }, shown));
+    }
+    eprintln!("[share] {who} offer: {}", parts.join(", "));
 }
 
 impl Peer {
@@ -147,7 +166,10 @@ impl Peer {
             .await
             .ok_or_else(|| anyhow!("no local description"))?;
         let relays = description.sdp.matches(" typ relay").count();
-        eprintln!("[share] addresses gathered ({relays} through TURN)");
+        // what we offer, by kind and never by address (".local" is a hidden name the other side must look up)
+        let (hosts, reflexive) = (description.sdp.matches(" typ host").count(), description.sdp.matches(" typ srflx").count());
+        let hidden = description.sdp.lines().filter(|l| l.starts_with("a=candidate") && l.contains(".local")).count();
+        eprintln!("[share] addresses gathered ({relays} through TURN; {hosts} local, {reflexive} public, {hidden} hidden)");
         if relay_only && relays == 0 {
             bail!("TURN gave no relay address: check the UDP url and the credentials in turn.yaml");
         }

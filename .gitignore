@@ -5,3 +5,6 @@ backend/webserver/data/
 
 # the signaling server's address changes and is private
 demo-share/signal.txt
+
+demo-share/native-relay/
+demo-share/native-relay-pc2.zip
