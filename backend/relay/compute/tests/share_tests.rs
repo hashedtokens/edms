@@ -11,6 +11,9 @@ fn request(work_dir: &Path, file: Option<&str>) -> ShareRequest {
         turn: None,
         relay_only: false,
         cloud: None,
+        room: None,
+        meta: None,
+        max_bytes: None,
     }
 }
 

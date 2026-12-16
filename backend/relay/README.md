@@ -9,8 +9,9 @@ It has the same shape as EDMS (webserver, IPC, compute), runs in its own
 Docker image on the same network, and keeps no data of its own.
 
 It signs in to the cloud, and two EDMS installs can share a collection, repo or
-WebView over WebRTC. The real cloud server doesn't speak these messages yet:
-`cloud-standin/` plays its part and describes them.
+WebView over WebRTC. Sharing goes through a **room on the signaling
+server** (below). The older "Sharing through the cloud" routes are our own
+draft, which `cloud-standin/` plays; the real cloud doesn't speak them.
 
 ```
 compute/       relay-child: one process per task
@@ -49,7 +50,51 @@ RELAY_CONFIG_PATH=../config.yaml cargo run
 | GET | `/tasks/:job_id` | `{job_id, task, status, result, error}`; status is `queued`, `running`, `done` or `failed` |
 | POST | `/internal/callback` | Used by `relay-child`; refused from other machines |
 
-## Sharing through the cloud
+## Sharing through a room (the signaling server)
+
+This is how the real cloud team's signaling server works: no accounts. The
+sender makes a random room (32 lowercase letters and digits) and gives it to the
+receiver some other way (chat, email). Both Relays join that room on
+`ws://<server>:8090/ws`, the server forwards their connection details
+(`{"type":"signal","data":{"description":{"type":"offer"|"answer","sdp":..}}}`,
+and `{"candidate":{..}}` messages, which we accept too), and the file goes
+straight between the two Relays over WebRTC. TURN comes from the server's
+`GET /api/ice` (a login valid for an hour), else from `turn.yaml`. The server
+address changes whenever it is started, so it is part of every request.
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/rooms/send` | `{"type":"collection"\|"repo"\|"webview","name","server":"ws://host:8090","relay_only"?}`. EDMS exports it, the Relay waits in the room. **201** `{share_id, room, size_bytes}`: give `room` to the other side. **409** if a share is already going, **413** over `share.max_share_mb` |
+| POST | `/rooms/join` | `{"room","server","relay_only"?}`. Typing in the room is the receiver's yes. **201** `{share_id}` |
+| GET | `/rooms` | `{busy, shares:[{share_id, role, stage, code, error, type, name, size_bytes, file, room}]}` |
+| POST | `/rooms/:id/confirm` | `{}`. The sender, once both sides show the same code |
+| POST | `/rooms/:id/cancel` | `{}`. Stops it at any point before it is over |
+
+`stage` is `preparing` (EDMS is exporting), `waiting` (for the other side),
+`comparing` (the sender must confirm the code), `sending`, `receiving`,
+`delivering` (into EDMS's import folder), then `done`, `failed` or `stopped`.
+
+**Check code.** Once both sides have each other's connection details, each works
+out eight digits from the two connection fingerprints and shows them (`code`).
+They are the same on both sides unless someone sits in the middle. The room name
+is the only secret and the signaling server isn't encrypted, so the sender
+compares the two codes (by voice or chat) and only then confirms. Nothing is
+sent before that. If they differ, cancel.
+
+**One at a time.** A room holds two sides, so a Relay does one share at a time:
+`/rooms/send` and `/rooms/join` answer **409** until the first is over.
+
+**Limits.** Each side refuses a file over `share.max_share_mb` (2048 by default).
+A receiver also refuses a type that isn't a collection, repo or WebView. The
+received zip is put in EDMS's import folder and is **not** imported until the
+user does so. Both sides write the outcome to EDMS's share log; the room name is
+never logged.
+
+A stand-in for the signaling server, with the same rules, for trying this
+without the real one: `cargo run --example signaling_standin 8090` in
+`compute/`, and use `ws://host.docker.internal:8090` from a container.
+
+## Sharing through the cloud (our own draft)
 
 These are for the EDMS UI. Bodies are JSON (`{}` where there is nothing to say).
 
@@ -118,8 +163,9 @@ so a restart forgets them.
 
 ## Next
 
-- The real cloud server implements `cloud-standin/README.md` (or we agree other
-  messages: only `webserver/src/cloud.rs` and `compute/src/share/signaling.rs`
-  would change).
-- A test between two computers, over TURN.
-- "Cloud Connect" in the UI.
+- Try the rooms against the real signaling server, and between two computers over TURN.
+- A way to pick the other user by account or email: the signaling server has
+  none, so the room name is handed over by hand.
+- "Cloud Connect" / "Share" in the UI, behind an nginx proxy (a browser page
+  can't call the Relay directly).
+- `wss://` once the signaling server has TLS.

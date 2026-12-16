@@ -18,6 +18,7 @@ const SEND_BUFFER_LIMIT: usize = 1024 * 1024;
 struct Handler {
     gathered: mpsc::Sender<()>,
     channels: mpsc::Sender<Arc<dyn DataChannel>>,
+    lost: tokio::sync::watch::Sender<bool>,
 }
 
 #[async_trait::async_trait]
@@ -30,6 +31,9 @@ impl PeerConnectionEventHandler for Handler {
 
     async fn on_connection_state_change(&self, state: RTCPeerConnectionState) {
         eprintln!("[share] connection: {state}");
+        if matches!(state, RTCPeerConnectionState::Failed | RTCPeerConnectionState::Closed) {
+            let _ = self.lost.send(true);
+        }
     }
 
     async fn on_data_channel(&self, channel: Arc<dyn DataChannel>) {
@@ -38,9 +42,24 @@ impl PeerConnectionEventHandler for Handler {
 }
 
 pub struct Peer {
-    pub connection: Box<dyn PeerConnection>,
+    pub connection: Arc<dyn PeerConnection>,
     gathered: mpsc::Receiver<()>,
     pub channels: mpsc::Receiver<Arc<dyn DataChannel>>,
+    lost: tokio::sync::watch::Receiver<bool>,
+}
+
+/// Runs `work`, but gives up when the connection to the other side is gone
+/// (the other side dying doesn't always reach the data channel for a long time).
+pub async fn unless_lost<T>(
+    mut lost: tokio::sync::watch::Receiver<bool>,
+    work: impl std::future::Future<Output = Result<T>>,
+) -> Result<T> {
+    tokio::select! {
+        result = work => result,
+        _ = async { while !*lost.borrow() && lost.changed().await.is_ok() {} } => {
+            bail!("the connection to the other side was lost")
+        }
+    }
 }
 
 /// The address of the network card that reaches the internet (nothing is sent).
@@ -71,9 +90,10 @@ pub async fn connect(turn: Option<&Turn>, relay_only: bool) -> Result<Peer> {
 
     let (gathered_tx, gathered) = mpsc::channel(1);
     let (channels_tx, channels) = mpsc::channel(1);
+    let (lost_tx, lost) = tokio::sync::watch::channel(false);
     let connection = PeerConnectionBuilder::new()
         .with_configuration(configuration)
-        .with_handler(Arc::new(Handler { gathered: gathered_tx, channels: channels_tx }))
+        .with_handler(Arc::new(Handler { gathered: gathered_tx, channels: channels_tx, lost: lost_tx }))
         .with_runtime(Arc::new(BigBuffers {
             inner: default_runtime().ok_or_else(|| anyhow!("no async runtime"))?,
         }))
@@ -82,10 +102,16 @@ pub async fn connect(turn: Option<&Turn>, relay_only: bool) -> Result<Peer> {
         .build()
         .await?;
 
-    Ok(Peer { connection: Box::new(connection), gathered, channels })
+    Ok(Peer { connection: Arc::new(connection), gathered, channels, lost })
 }
 
 impl Peer {
+    /// Runs `work`, but gives up when the connection to the other side is gone
+    /// (the other side dying doesn't always reach the data channel for a long time).
+    pub fn lost_signal(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.lost.clone()
+    }
+
     /// Waits until all of our addresses are known, so one message carries them all.
     pub async fn gather_complete(&mut self) {
         if tokio::time::timeout(Duration::from_secs(20), self.gathered.recv()).await.is_err() {
