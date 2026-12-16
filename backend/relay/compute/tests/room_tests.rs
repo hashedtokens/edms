@@ -27,6 +27,7 @@ fn request(work: &Path, server: &str, room: &str, file: Option<&str>) -> ShareRe
         cloud: None,
         room: Some(RoomSignal { server: server.into(), room: room.into() }),
         meta: file.map(|_| ShareMeta { kind: "collection".into(), name: "My coll".into() }),
+        stun: Vec::new(),
         max_bytes: None,
     }
 }

@@ -237,7 +237,7 @@ pub async fn act(State(state): State<AppState>, Path((id, action)): Path<(String
 
 /// TURN from the signaling server (a login that lasts an hour), else our own
 /// turn.yaml. `None` means a direct connection only.
-async fn turn_for(state: &AppState, server: &str) -> Result<Option<Turn>, String> {
+async fn turn_for(state: &AppState, server: &str) -> Result<(Option<Turn>, Vec<String>), String> {
     let url = format!("{}/api/ice", server.replacen("ws://", "http://", 1).trim_end_matches('/'));
     let fetched = async {
         let reply = client().get(&url).timeout(Duration::from_secs(10)).send().await.map_err(|e| e.without_url().to_string())?;
@@ -249,14 +249,30 @@ async fn turn_for(state: &AppState, server: &str) -> Result<Option<Turn>, String
     .await;
     match fetched {
         Ok(reply) => {
+            let stun = stun_from_ice(&reply);
             if let Some(turn) = turn_from_ice(&reply) {
-                return Ok(Some(turn));
+                return Ok((Some(turn), stun));
             }
             tracing::warn!("the signaling server gave no UDP TURN address; using turn.yaml if there is one");
+            return crate::share::read_turn(&state.share.turn_file).map(|turn| (turn, stun));
         }
         Err(e) => tracing::warn!("couldn't get TURN settings from the signaling server ({e}); using turn.yaml if there is one"),
     }
-    crate::share::read_turn(&state.share.turn_file)
+    crate::share::read_turn(&state.share.turn_file).map(|turn| (turn, Vec::new()))
+}
+
+/// The STUN addresses of `{"iceServers":[...]}`.
+fn stun_from_ice(reply: &Value) -> Vec<String> {
+    let mut found = Vec::new();
+    for server in reply["iceServers"].as_array().into_iter().flatten() {
+        let urls = match &server["urls"] {
+            Value::String(u) => vec![u.clone()],
+            Value::Array(list) => list.iter().filter_map(|u| u.as_str().map(str::to_string)).collect(),
+            _ => continue,
+        };
+        found.extend(urls.into_iter().filter(|u| u.starts_with("stun:")));
+    }
+    found
 }
 
 /// The UDP TURN entry of `{"iceServers":[...]}`: the Relay's WebRTC library skips TCP and TLS ones.
@@ -293,7 +309,7 @@ async fn run_send(state: AppState, id: String, body: SendBody, room: String) {
             return Err("cancelled".to_string());
         }
         state.rooms.update(&id, |i| i.stage = "waiting".into());
-        let turn = turn_for(&state, &body.server).await?;
+        let (turn, stun) = turn_for(&state, &body.server).await?;
         if body.relay_only && turn.is_none() {
             return Err("relay_only needs TURN settings".to_string());
         }
@@ -305,6 +321,7 @@ async fn run_send(state: AppState, id: String, body: SendBody, room: String) {
             relay_only: body.relay_only,
             cloud: None,
             room: Some(RoomSignal { server: body.server.clone(), room }),
+            stun,
             meta: Some(ShareMeta { kind: body.share_type.clone(), name: body.name.clone() }),
             max_bytes: None,
         };
@@ -318,7 +335,7 @@ async fn run_receive(state: AppState, id: String, room: String, relay_only: bool
     let folder = state.share.work_dir.join("import").join(&id);
     let server = state.rooms.get(&id).map(|i| i.server).unwrap_or_default();
     let outcome = async {
-        let turn = turn_for(&state, &server).await?;
+        let (turn, stun) = turn_for(&state, &server).await?;
         if relay_only && turn.is_none() {
             return Err("relay_only needs TURN settings".to_string());
         }
@@ -330,6 +347,7 @@ async fn run_receive(state: AppState, id: String, room: String, relay_only: bool
             relay_only,
             cloud: None,
             room: Some(RoomSignal { server, room }),
+            stun,
             meta: None,
             max_bytes: Some(state.share.max_share_mb * 1024 * 1024),
         };
@@ -444,6 +462,7 @@ mod tests {
         assert_eq!((turn.username.as_str(), turn.credential.as_str()), ("u", "c"));
         assert!(turn_from_ice(&json!({ "iceServers": [{ "urls": "stun:x:1" }] })).is_none());
         assert!(turn_from_ice(&json!({})).is_none());
+        assert_eq!(stun_from_ice(&reply), ["stun:203.0.113.5:3478"]);
     }
 
     #[test]

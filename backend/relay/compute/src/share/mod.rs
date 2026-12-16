@@ -74,6 +74,9 @@ pub struct ShareRequest {
     /// Swap them through a room on the signaling server.
     #[serde(default)]
     pub room: Option<RoomSignal>,
+    /// STUN servers, which let a direct connection work through home routers.
+    #[serde(default)]
+    pub stun: Vec<String>,
     /// Send only: tell the receiver what this is.
     #[serde(default)]
     pub meta: Option<ShareMeta>,
@@ -181,7 +184,7 @@ pub async fn send(req: &ShareRequest) -> Result<Transferred> {
     let outcome = async {
         // nobody to offer to yet: don't open a connection that would go stale
         signal.wait_peer(PEER_TIMEOUT).await?;
-        let mut peer = peer::connect(req.turn.as_ref(), req.relay_only).await?;
+        let mut peer = peer::connect(req.turn.as_ref(), &req.stun, req.relay_only).await?;
         let pump = std::sync::Mutex::new(None);
         let lost = peer.lost_signal();
         let result = peer::unless_lost(lost, async {
@@ -201,6 +204,7 @@ pub async fn send(req: &ShareRequest) -> Result<Transferred> {
                     return Err(e);
                 }
             }
+            peer.log_path().await;
             transfer::send(channel, &path, req.meta.clone()).await
         })
         .await;
@@ -233,7 +237,7 @@ pub async fn receive(req: &ShareRequest) -> Result<Transferred> {
         // in a room the sender may still be exporting, and the user may have to type the room in
         let offer_wait = if req.room.is_some() { PEER_TIMEOUT } else { SIGNAL_TIMEOUT };
         let offer = signal.wait_for("offer", offer_wait).await?;
-        let mut peer = peer::connect(req.turn.as_ref(), req.relay_only).await?;
+        let mut peer = peer::connect(req.turn.as_ref(), &req.stun, req.relay_only).await?;
         let pump = std::sync::Mutex::new(None);
         let lost = peer.lost_signal();
         let result = peer::unless_lost(lost, async {
@@ -254,6 +258,7 @@ pub async fn receive(req: &ShareRequest) -> Result<Transferred> {
                 .ok()
                 .flatten()
                 .ok_or_else(|| anyhow!("the two sides never connected"))?;
+            peer.log_path().await;
             let first_wait = if req.room.is_some() { CONFIRM_TIMEOUT } else { transfer::IDLE };
             transfer::receive(channel, &req.work_dir, &req.session, req.max_bytes, first_wait).await
         })

@@ -70,7 +70,7 @@ fn local_ip() -> String {
         .unwrap_or_else(|_| "127.0.0.1".to_string())
 }
 
-pub async fn connect(turn: Option<&Turn>, relay_only: bool) -> Result<Peer> {
+pub async fn connect(turn: Option<&Turn>, stun: &[String], relay_only: bool) -> Result<Peer> {
     let mut ice_servers = Vec::new();
     if let Some(turn) = turn {
         ice_servers.push(RTCIceServer {
@@ -78,6 +78,11 @@ pub async fn connect(turn: Option<&Turn>, relay_only: bool) -> Result<Peer> {
             username: turn.username.clone(),
             credential: turn.credential.clone(),
         });
+    }
+    // STUN lets each side learn its public address, so a direct connection can
+    // work through home routers. Not wanted when the point is to test TURN.
+    if !relay_only && !stun.is_empty() {
+        ice_servers.push(RTCIceServer { urls: stun.to_vec(), username: String::new(), credential: String::new() });
     }
     if relay_only && ice_servers.is_empty() {
         bail!("relay_only needs the TURN settings (turn.yaml)");
@@ -108,6 +113,20 @@ pub async fn connect(turn: Option<&Turn>, relay_only: bool) -> Result<Peer> {
 impl Peer {
     /// Runs `work`, but gives up when the connection to the other side is gone
     /// (the other side dying doesn't always reach the data channel for a long time).
+    /// Says what kind of path the connection ended up with: "host" and
+    /// "srflx" are direct, "relay" goes through TURN. No addresses are printed.
+    pub async fn log_path(&self) {
+        let pair = async {
+            let sctp = self.connection.sctp().await?;
+            sctp.transport().ice_transport().get_selected_candidate_pair().await.ok().flatten()
+        }
+        .await;
+        match pair {
+            Some(pair) => eprintln!("[share] path: our {:?} <-> their {:?}", pair.local().typ, pair.remote().typ),
+            None => eprintln!("[share] path: not chosen yet"),
+        }
+    }
+
     pub fn lost_signal(&self) -> tokio::sync::watch::Receiver<bool> {
         self.lost.clone()
     }

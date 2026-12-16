@@ -492,6 +492,7 @@ async fn transfer(state: &AppState, link: &Link, share: &Share, file: Option<Str
         relay_only: share.relay_only,
         cloud: Some(CloudSignal { url: link.url.clone(), token: link.token.clone(), attempt: share.attempt }),
         room: None,
+        stun: Vec::new(),
         meta: None,
         max_bytes: None,
     };
