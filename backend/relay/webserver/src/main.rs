@@ -2,14 +2,17 @@
 //! next to the EDMS webserver, on its own port, and keeps no data of its own.
 //! (EDMS Backend: storage and processing. Relay Server: cloud <> local.)
 
+mod cloud;
 mod config;
 mod jobs;
 mod outbox;
 mod share;
 
 use axum::{
-    extract::{ConnectInfo, Path, State},
-    http::StatusCode,
+    extract::{ConnectInfo, Path, Request, State},
+    http::{header, StatusCode},
+    middleware::Next,
+    response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
@@ -25,6 +28,8 @@ struct AppState {
     jobs: jobs::Jobs,
     edms: Arc<RwLock<EdmsLink>>,
     share: config::Share,
+    edms_url: String,
+    cloud: cloud::Cloud,
 }
 
 /// The result of the last check on the EDMS webserver.
@@ -41,13 +46,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = config::load()?;
 
     let jobs = jobs::Jobs::new(&config.tasks, child_path(), config.server.port);
-    let state = AppState { jobs, edms: Arc::default(), share: config.share.clone() };
+    let state = AppState {
+        jobs,
+        edms: Arc::default(),
+        share: config.share.clone(),
+        edms_url: config.edms.url.trim_end_matches('/').to_string(),
+        cloud: cloud::Cloud::default(),
+    };
 
     // so there is somewhere to put files before the first transfer
     // (and nothing half-uploaded left from before a restart)
     outbox::prepare(&state.share.work_dir)?;
 
     tokio::spawn(watch_edms(config.edms.clone(), state.edms.clone()));
+    tokio::spawn(cloud::watch(state.clone()));
 
     let app = Router::new()
         .route("/health", get(health))
@@ -56,8 +68,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/share/outbox/:file", post(outbox::upload))
         .route("/share/send", post(share::send))
         .route("/share/receive", post(share::receive))
+        .route("/cloud/connect", post(cloud::connect))
+        .route("/cloud/disconnect", post(cloud::disconnect))
+        .route("/cloud/status", get(cloud::status))
+        .route("/cloud/peers", get(cloud::peers))
+        .route("/cloud/shares", get(cloud::list).post(cloud::create))
+        .route("/cloud/shares/:id/:action", post(cloud::act))
         .route("/tasks/:job_id", get(get_task))
         .route("/internal/callback", post(callback))
+        .layer(axum::middleware::from_fn(local_names_only))
         .with_state(state);
 
     let address = format!("{}:{}", config.server.host, config.server.port);
@@ -65,6 +84,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!("Relay Server listening on {address}");
     axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await?;
     Ok(())
+}
+
+/// The Relay is only ever called by a name for this machine, or by its name on
+/// the Docker network, which has no dots in it. Anything else means a web page pointed its own domain
+/// at this machine to reach the Relay through the user's browser.
+async fn local_names_only(request: Request, next: Next) -> Response {
+    let host = request.headers().get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("");
+    if is_local_name(host) {
+        next.run(request).await
+    } else {
+        StatusCode::FORBIDDEN.into_response()
+    }
+}
+
+fn is_local_name(host: &str) -> bool {
+    let name = match host.rsplit_once(':') {
+        Some((name, port)) if port.chars().all(|c| c.is_ascii_digit()) => name,
+        _ => host,
+    };
+    let plain = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    plain || matches!(name, "127.0.0.1" | "[::1]")
 }
 
 /// `RELAY_CHILD_PATH`, else next to this program (Docker), else where
@@ -151,5 +191,20 @@ async fn callback(
         StatusCode::OK
     } else {
         StatusCode::NOT_FOUND
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_local_name;
+
+    #[test]
+    fn only_names_for_this_machine_are_answered() {
+        for host in ["localhost:3001", "127.0.0.1:3001", "[::1]:3001", "relay:3001", "relay-a:3001", "localhost"] {
+            assert!(is_local_name(host), "{host}");
+        }
+        for host in ["evil.example:3001", "localhost.evil.example", "192.168.1.5:3001", ""] {
+            assert!(!is_local_name(host), "{host}");
+        }
     }
 }

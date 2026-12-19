@@ -10,6 +10,7 @@ fn request(work_dir: &Path, file: Option<&str>) -> ShareRequest {
         file: file.map(str::to_string),
         turn: None,
         relay_only: false,
+        cloud: None,
     }
 }
 

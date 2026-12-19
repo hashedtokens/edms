@@ -53,7 +53,7 @@ fn start(
     if relay_only && turn.is_none() {
         return refuse("relay_only needs the TURN settings (turn.yaml)".into());
     }
-    let request = ShareRequest { session, work_dir: state.share.work_dir.clone(), file, turn, relay_only };
+    let request = ShareRequest { session, work_dir: state.share.work_dir.clone(), file, turn, relay_only, cloud: None };
     match serde_json::to_value(request) {
         Ok(payload) => submit(state, task, payload),
         Err(e) => refuse(e.to_string()),
@@ -62,7 +62,7 @@ fn start(
 
 /// No file means no TURN: only a direct connection is tried. Read on every
 /// transfer, so new credentials need no restart.
-fn read_turn(path: &Path) -> Result<Option<Turn>, String> {
+pub(crate) fn read_turn(path: &Path) -> Result<Option<Turn>, String> {
     #[derive(Deserialize)]
     struct File {
         turn: Turn,
