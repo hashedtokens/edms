@@ -94,6 +94,8 @@ A stand-in for the signaling server, with the same rules, for trying this
 without the real one: `cargo run --example signaling_standin 8090` in
 `compute/`, and use `ws://host.docker.internal:8090` from a container.
 
+Step by step for two people trying a share: [SHARE_TESTING.md](SHARE_TESTING.md).
+
 ### Direct transfers from Docker
 
 A Relay in Docker only sees the container's own address (`172.x`), which the
