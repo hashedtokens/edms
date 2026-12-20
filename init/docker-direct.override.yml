@@ -1,0 +1,11 @@
+# Docker Relay that offers the PC's real address, so a direct connection can work.
+# Used together with init/docker-compose.yml, with HOST_IP set to this PC's address:
+#   $env:HOST_IP = "192.168.x.x"
+#   docker compose -f init/docker-compose.yml -f init/docker-direct.override.yml up -d --build webserver relay
+services:
+  relay:
+    ports:
+      - "50000:50000/udp"
+    environment:
+      - RELAY_UDP_PORT=50000
+      - RELAY_ADVERTISE_IP=${HOST_IP:?set HOST_IP to this PC's network address}

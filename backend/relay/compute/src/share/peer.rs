@@ -96,7 +96,8 @@ pub async fn connect(turn: Option<&Turn>, stun: &[String], relay_only: bool) -> 
         }))
         // every real network interface (the library skips loopback and link-local ones):
         // one address picked by guessing the route left some PCs with no usable address at all
-        .with_udp_addrs(vec!["0.0.0.0:0"])
+        // (RELAY_UDP_PORT fixes the port so Docker can publish it; 0 picks any)
+        .with_udp_addrs(vec![format!("0.0.0.0:{}", udp_port())])
         .with_data_channel_send_buffer_limit(SEND_BUFFER_LIMIT)
         .build()
         .await?;
@@ -165,6 +166,12 @@ impl Peer {
             .local_description()
             .await
             .ok_or_else(|| anyhow!("no local description"))?;
+        let mut description = description;
+        if let Some(ip) = advertise_ip() {
+            description.sdp = advertise(&description.sdp, &ip);
+            let octets: Vec<&str> = ip.split('.').collect();
+            eprintln!("[share] offering {}.{}.x.x (port {}) as our local address", octets[0], octets[1], udp_port());
+        }
         let relays = description.sdp.matches(" typ relay").count();
         // what we offer, by kind and never by address (".local" is a hidden name the other side must look up)
         let (hosts, reflexive) = (description.sdp.matches(" typ host").count(), description.sdp.matches(" typ srflx").count());
@@ -175,6 +182,43 @@ impl Peer {
         }
         Ok(description)
     }
+}
+
+/// In Docker the Relay only sees the container's own address, which the other PC
+/// cannot reach. RELAY_ADVERTISE_IP is the PC's real address on the network; it
+/// replaces the container's address in what we offer. The container's UDP port
+/// RELAY_UDP_PORT must be published to the same port number on the PC.
+fn advertise_ip() -> Option<String> {
+    let ip = std::env::var("RELAY_ADVERTISE_IP").ok()?;
+    ip.trim().parse::<std::net::Ipv4Addr>().ok().map(|ip| ip.to_string())
+}
+
+fn udp_port() -> u16 {
+    std::env::var("RELAY_UDP_PORT").ok().and_then(|p| p.trim().parse().ok()).unwrap_or(0)
+}
+
+/// The offer with every local (host) address replaced by `ip`, and the copies
+/// that makes (one per network card in the container) left out.
+pub fn advertise(sdp: &str, ip: &str) -> String {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = String::new();
+    for line in sdp.split_inclusive('\n') {
+        let text = line.trim_end();
+        if text.starts_with("a=candidate:") && text.contains(" typ host") {
+            let mut fields: Vec<&str> = text.split(' ').collect();
+            if fields.len() > 5 {
+                fields[4] = ip;
+                if !seen.insert(format!("{} {} {}", fields[2], fields[4], fields[5])) {
+                    continue;
+                }
+                out.push_str(&fields.join(" "));
+                out.push_str(&line[text.len()..]);
+                continue;
+            }
+        }
+        out.push_str(line);
+    }
+    out
 }
 
 /// How much send and receive buffer each UDP socket asks for. The OS default
@@ -251,5 +295,21 @@ impl Runtime for BigBuffers {
 
     fn name(&self) -> &'static str {
         self.inner.name()
+    }
+}
+
+#[cfg(test)]
+mod advertise_tests {
+    use super::advertise;
+
+    #[test]
+    fn local_addresses_become_the_pcs_and_copies_go() {
+        let sdp = "v=0\r\na=candidate:1 1 udp 2130706431 172.18.0.2 50000 typ host\r\na=candidate:2 1 udp 2130706431 192.168.65.3 50000 typ host\r\na=candidate:3 1 udp 1694498815 203.0.113.9 61000 typ srflx raddr 0.0.0.0 rport 0\r\na=end-of-candidates\r\n";
+        let out = advertise(sdp, "192.168.1.20");
+        assert_eq!(out.matches("typ host").count(), 1);
+        assert!(out.contains("192.168.1.20 50000 typ host\r\n"));
+        assert!(!out.contains("172.18.0.2") && !out.contains("192.168.65.3"));
+        assert!(out.contains("203.0.113.9 61000 typ srflx"));
+        assert!(out.ends_with("a=end-of-candidates\r\n"));
     }
 }
