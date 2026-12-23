@@ -5,7 +5,7 @@ async function main() {
 
   try {
     const result = await edms.test({
-      endpoint_str: "https://jsonplaceholder.typicode.com/todos/1",
+      endpoint_str: "https://jsonplaceholder.typicode.com/users/1",
       method: "GET",
       annotation: "Node.js package demo"
     });
