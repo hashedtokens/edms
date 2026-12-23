@@ -58,10 +58,12 @@ export class EDMSClient {
       }
     );
 
-   if (!response.ok) {
-  const errorText = await response.text();
-  throw new Error(`EDMS request failed: ${response.status} - ${errorText}`);
-}
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `EDMS request failed: ${response.status} - ${errorText}`
+      );
+    }
 
     const job = await response.json();
 
@@ -92,26 +94,32 @@ export class EDMSClient {
         return job.result;
       }
 
+      if (job.status === "failed" || job.status === "stalled") {
+        throw new Error(
+          job.error || `EDMS job ${job.status}: ${transactionId}`
+        );
+      }
+
       if (job.status !== "running") {
         throw new Error(`Unexpected EDMS job status: ${job.status}`);
       }
     }
 
-    throw new Error("EDMS job timed out");
+    throw new Error(`EDMS job timed out: ${transactionId}`);
   }
 
   async test(options: RequestOptions) {
     return this.execute({ ...options, ops: "test" }, "history");
   }
 
- async testAndInsert(options: CollectionOptions) {
-  const { body, ...rest } = options;
+  async testAndInsert(options: CollectionOptions) {
+    const { body, ...rest } = options;
 
-  return this.execute(
-    { ...rest, request_body: body, ops: "test_and_insert" },
-    "collections"
-  );
-}
+    return this.execute(
+      { ...rest, request_body: body, ops: "test_and_insert" },
+      "collections"
+    );
+  }
 
   async insert(options: InsertOptions) {
     return this.execute({ ...options, ops: "insert" }, "collections");

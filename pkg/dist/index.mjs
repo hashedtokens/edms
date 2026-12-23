@@ -14,7 +14,9 @@ class EDMSClient {
     );
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`EDMS request failed: ${response.status} - ${errorText}`);
+      throw new Error(
+        `EDMS request failed: ${response.status} - ${errorText}`
+      );
     }
     const job = await response.json();
     if (!job.transaction_id) {
@@ -36,11 +38,16 @@ class EDMSClient {
       if (job.status === "done") {
         return job.result;
       }
+      if (job.status === "failed" || job.status === "stalled") {
+        throw new Error(
+          job.error || `EDMS job ${job.status}: ${transactionId}`
+        );
+      }
       if (job.status !== "running") {
         throw new Error(`Unexpected EDMS job status: ${job.status}`);
       }
     }
-    throw new Error("EDMS job timed out");
+    throw new Error(`EDMS job timed out: ${transactionId}`);
   }
   async test(options) {
     return this.execute({ ...options, ops: "test" }, "history");
