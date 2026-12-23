@@ -2,3 +2,7 @@
 skills-lock.json
  
 backend/webserver/data/
+
+/pkg/node_modules/
+/pkg/*.tgz
+/package-install-test/

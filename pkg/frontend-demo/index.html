@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EDMS npm Package Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 750px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f4f4f4;
+    }
+    .container {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 11px;
+      margin: 8px 0 16px;
+      box-sizing: border-box;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    pre {
+      background: #eee;
+      padding: 15px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>EDMS npm Package Demo</h2>
+    <p>Send an API request through the EDMS TypeScript client.</p>
+
+    <label>EDMS Base URL</label>
+    <input id="baseUrl" value="http://localhost:3000">
+
+    <label>Target API Endpoint</label>
+    <input id="endpoint" value="https://jsonplaceholder.typicode.com/todos/1">
+
+    <label>HTTP Method</label>
+    <select id="method">
+      <option>GET</option>
+      <option>POST</option>
+      <option>PUT</option>
+      <option>PATCH</option>
+      <option>DELETE</option>
+    </select>
+
+    <button id="sendBtn">Send Request Through EDMS</button>
+
+    <h3>Response</h3>
+    <pre id="output">Waiting for request...</pre>
+  </div>
+
+  <script src="../dist/edms.min.js"></script>
+  <script>
+    document.getElementById("sendBtn").addEventListener("click", async () => {
+      const output = document.getElementById("output");
+      output.textContent = "Sending request...";
+
+      try {
+        const client = new EDMS.EDMSClient(
+          document.getElementById("baseUrl").value
+        );
+
+        const result = await client.test({
+          endpoint_str: document.getElementById("endpoint").value,
+          method: document.getElementById("method").value
+        });
+
+        output.textContent = JSON.stringify(result, null, 2);
+      } catch (error) {
+        output.textContent = "Error: " + error.message;
+      }
+    });
+  </script>
+</body>
+</html>
