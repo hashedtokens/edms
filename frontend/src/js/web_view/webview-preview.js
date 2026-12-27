@@ -241,12 +241,13 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: #f9fafb; color: #1f2937; font-family: Arial, Helvetica, sans-serif; }
     .navbar { border-bottom: 2px solid rgba(0,0,0,.25); background: white; }
-    .nav-inner { max-width: 1200px; margin: auto; padding: 10px 18px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
-    .brand { display:flex; align-items:center; gap:12px; color:#2d5016; font-size:24px; font-weight:800; white-space:nowrap; }
-    .brand-mark { width:38px; height:38px; border-radius:9px; display:grid; place-items:center; color:white; background:#2d5016; font-size:17px; }
-    .nav-links { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
-    .nav-links a { color:rgba(0,0,0,.8); text-decoration:none; padding:10px 14px; border-bottom:2px solid transparent; font-weight:600; }
-    .nav-links a:hover { border-bottom-color:rgba(0,0,0,.4); }
+    .nav-inner { width: 100%; padding: 0.5rem; display:flex; align-items:center; justify-content:space-between; }
+    .brand { display:flex; align-items:center; gap:0.75rem; color:#2d5016; font-size:1.25rem; font-weight:800; white-space:nowrap; }
+    .brand-mark { width:2.5rem; height:2.5rem; object-fit:contain; display:block; }
+    .nav-links { display:flex; align-items:center; gap:1rem; }
+    .nav-links a { padding:0.5rem 1.25rem; font-weight:600; color:rgba(0,0,0,.8); text-decoration:none; border-bottom:2px solid transparent; transition:border-color 0.2s, color 0.2s; }
+    .nav-links a:hover { border-bottom-color:rgba(0,0,0,.25); }
+    .nav-links a[aria-current="page"], .nav-links a.active { color:#000; border-bottom-color:#000; }
     .page { max-width:960px; margin:30px auto 90px; background:#fff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; box-shadow:0 12px 30px rgba(0,0,0,.08); }
     .page-header { padding:42px 48px; border-bottom:4px solid #4a154b; }
     .page-title { margin:0; color:#4a154b; font-size:clamp(2rem,5vw,3.2rem); font-weight:800; letter-spacing:-.03em; overflow-wrap:anywhere; }
@@ -276,7 +277,7 @@
 </head>
 <body>
   <nav class="navbar"><div class="nav-inner">
-    <div class="brand"><div class="brand-mark" aria-hidden="true">HT</div><span>HashedTokens</span></div>
+    <div class="brand"><img class="brand-mark" src="assets/ht-logo.png" alt="HashedTokens Logo"><span>HashedTokens</span></div>
     <div class="nav-links">
       <a href="Dashboard.html">Home</a><a href="index.html" aria-current="page">About collection</a><a href="webview.html">Cards</a><a href="listview.html">List</a>
     </div>
