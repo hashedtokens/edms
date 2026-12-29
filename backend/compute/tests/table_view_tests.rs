@@ -199,7 +199,12 @@ fn test_takeout_item_strips_sqlite_and_handles_collision() {
 
 #[test]
 fn test_size_helpers() {
-    assert_eq!(format_size(500), "500 B");
+    assert_eq!(format_size(0), "0 KB");
+    assert_eq!(format_size(1), "0.01 KB");
+    assert_eq!(format_size(500), "0.49 KB");
+    assert_eq!(format_size(1024 * 1024 - 1024), "1023.00 KB");
+    assert_eq!(format_size(1024 * 1024), "1.00 MB");
+    assert_eq!(format_size(3 * 1024 * 1024 * 1024), "3072.00 MB");
     assert_eq!(format_size(1536), "1.50 KB");
     assert_eq!(format_size(2 * 1024 * 1024), "2.00 MB");
 }

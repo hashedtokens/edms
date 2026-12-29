@@ -120,7 +120,7 @@ fn an_empty_collection_is_zero_and_an_unknown_name_is_an_error() {
     run(&core, "INSERT INTO collections VALUES ('empty', ?, NULL)", &[&file.display().to_string()]);
 
     let meta = describe_share(&request(root, &db, ShareType::Collection, "empty")).unwrap();
-    assert_eq!(meta.size, "0 B");
+    assert_eq!(meta.size, "0 KB");
     assert!(meta.meta_data.stats.is_empty());
 
     let err = describe_share(&request(root, &db, ShareType::Repo, "nope")).unwrap_err();

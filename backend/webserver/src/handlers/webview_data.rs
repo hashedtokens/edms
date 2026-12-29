@@ -94,15 +94,9 @@ fn is_safe_eid(eid: &str) -> bool {
         && eid.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
-/// `10 KB`-style size, the way the sample data writes it.
+/// `10.00 KB`-style size, the same rule as every other view.
 fn human_size(bytes: usize) -> String {
-    if bytes < 1024 {
-        format!("{bytes} B")
-    } else if bytes < 1024 * 1024 {
-        format!("{:.1} KB", bytes as f64 / 1024.0)
-    } else {
-        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
-    }
+    compute::table_view::format_size(bytes as u64)
 }
 
 /// A header's value, whatever the case of its name.
@@ -516,7 +510,7 @@ mod tests {
         assert_eq!(req["meta_data"]["method"], "GET");
         assert_eq!(req["meta_data"]["content_type"], "application/json");
         assert_eq!(req["meta_data"]["authorization"], "Bearer");
-        assert_eq!(req["meta_data"]["request_size"], "10 B");
+        assert_eq!(req["meta_data"]["request_size"], "0.01 KB");
         assert_eq!(req["body"]["data"], json!({ "q": "x" }));
         assert_eq!(req["body"]["headers"]["Authorization"], "Bearer abc");
 
@@ -524,7 +518,7 @@ mod tests {
         assert_eq!(res["response_id"], "E0001-AAA-response2");
         assert_eq!(res["meta_data"]["status_code"], 404);
         assert_eq!(res["meta_data"]["response_time"], "8 ms");
-        assert_eq!(res["meta_data"]["response_size"], "2.0 KB");
+        assert_eq!(res["meta_data"]["response_size"], "2.00 KB");
         assert_eq!(res["meta_data"]["content_type"], "application/json; charset=utf-8");
         assert_eq!(res["body"], json!([{ "id": 1 }]));
 
@@ -567,11 +561,11 @@ mod tests {
 
     #[test]
     fn size_is_written_like_the_sample() {
-        assert_eq!(human_size(0), "0 B");
-        assert_eq!(human_size(1023), "1023 B");
-        assert_eq!(human_size(1024), "1.0 KB");
-        assert_eq!(human_size(10 * 1024), "10.0 KB");
-        assert_eq!(human_size(3 * 1024 * 1024 + 512 * 1024), "3.5 MB");
+        assert_eq!(human_size(0), "0 KB");
+        assert_eq!(human_size(1023), "1.00 KB");
+        assert_eq!(human_size(1024), "1.00 KB");
+        assert_eq!(human_size(10 * 1024), "10.00 KB");
+        assert_eq!(human_size(3 * 1024 * 1024 + 512 * 1024), "3.50 MB");
     }
 
     #[test]
