@@ -15,15 +15,22 @@ const RESPONSE_FILE_SUFFIX = "response"; // e.g. E0001-BG-response1.json
 export const ENDPOINT_PER_PAGE = 500;
 export const DEFAULT_CATEGORY = "ALL";
 // ─────────────────────────────────────────────
-// CACHE
+// ENDPOINT CACHE
 // ─────────────────────────────────────────────
 const endpointDetailsCache = new Map();
+// ─────────────────────────────────────────────
+// FETCH HELPER (always read fresh data)
+// ─────────────────────────────────────────────
+const fetchJson = (url) => {
+    const separator = url.includes("?") ? "&" : "?";
+    return fetch(`${url}${separator}_=${Date.now()}`, { cache: "no-store" }).then((r) => r.json());
+};
 // ─────────────────────────────────────────────
 // ENDPOINT INDEX FETCH
 // ─────────────────────────────────────────────
 export const LoadEndpointsIndex = async () => {
     const path = `./${ROOT_FOLDER}/${ALLEID_DATA_FOLDER}/EndpointIndex.json`;
-    const endpointsIndex = await fetch(path).then((r) => r.json());
+    const endpointsIndex = await fetchJson(path);
     return endpointsIndex;
 };
 // ─────────────────────────────────────────────
@@ -34,8 +41,7 @@ export const FetchEndpointDetail = async (eid) => {
         return endpointDetailsCache.get(eid);
     try {
         const path = `./${ROOT_FOLDER}/${EIDs_FOLDER}/${eid}/${eid}.json`;
-        const res = await fetch(path);
-        const data = await res.json();
+        const data = await fetchJson(path);
         endpointDetailsCache.set(eid, data);
         return data;
     }
@@ -61,7 +67,7 @@ export const FetchEndpointsByIndex = async (indexArray) => {
 export const LoadMetaData = async () => {
     try {
         const path = `./${ROOT_FOLDER}/${ALLEID_DATA_FOLDER}/meta-data.json`;
-        const data = await fetch(path).then((res) => res.json());
+        const data = await fetchJson(path);
         return data;
     }
     catch (error) {
@@ -75,7 +81,7 @@ export const LoadMetaData = async () => {
 export const LoadRequestPanelData = async (eid, rqIndex) => {
     const path = `./${ROOT_FOLDER}/${EIDs_FOLDER}/${eid}/${REQUEST_FILE_SUFFIX}-${rqIndex + 1}.json`;
     try {
-        return await fetch(path).then((res) => res.json());
+        return await fetchJson(path);
     }
     catch (error) {
         console.error(`Failed to load request data: ${path}`, error);
@@ -85,7 +91,7 @@ export const LoadRequestPanelData = async (eid, rqIndex) => {
 export const LoadResponsePanelData = async (eid, rqIndex) => {
     const path = `./${ROOT_FOLDER}/${EIDs_FOLDER}/${eid}/${RESPONSE_FILE_SUFFIX}-${rqIndex + 1}.json`;
     try {
-        return await fetch(path).then((res) => res.json());
+        return await fetchJson(path);
     }
     catch (error) {
         console.error(`Failed to load response data: ${path}`, error);
@@ -97,9 +103,9 @@ export const LoadResponsePanelData = async (eid, rqIndex) => {
 // ─────────────────────────────────────────────
 export const LoadSegments = async () => {
     const path = `./${ROOT_FOLDER}/${ALLEID_DATA_FOLDER}/EndpointSegments_EID.json`;
-    return await fetch(path).then((res) => res.json());
+    return await fetchJson(path);
 };
 export const LoadAllTags = async () => {
     const path = `./${ROOT_FOLDER}/${ALLEID_DATA_FOLDER}/Tags_EID.json`;
-    return await fetch(path).then((res) => res.json());
+    return await fetchJson(path);
 };
