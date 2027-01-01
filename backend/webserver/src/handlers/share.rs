@@ -93,8 +93,8 @@ pub async fn prepare(State(state): State<AppState>, Json(body): Json<PrepareRequ
         let share_type = body.share_type;
         move || match share_type {
             ShareType::Collection => export_blocking(&state, &name, Some(&export_name), false),
-            ShareType::Repo => takeout_blocking(Flavor::Repo, &state, &name, Some(&export_name), false, true),
-            ShareType::WebView => takeout_blocking(Flavor::Web, &state, &name, Some(&export_name), false, true),
+            ShareType::Repo => takeout_blocking(Flavor::Repo, &state, &name, Some(&export_name), false, true, false),
+            ShareType::WebView => takeout_blocking(Flavor::Web, &state, &name, Some(&export_name), false, true, false),
         }
     })
     .await;

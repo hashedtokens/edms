@@ -241,6 +241,9 @@ pub struct TakeoutRequest {
     /// Replace an existing takeout of that name instead of refusing.
     #[serde(default)]
     pub overwrite: bool,
+    /// Also generate a linked PDF for a RepoView using Endpoint Segments.
+    #[serde(default)]
+    pub pdf: bool,
 }
 
 pub(crate) enum IeError {
@@ -315,7 +318,7 @@ async fn run_takeout_job(
     let res = tokio::task::spawn_blocking({
         let state = state.clone();
         let name = name.clone();
-        move || takeout_blocking(flavor, &state, &name, payload.dest_name.as_deref(), payload.overwrite, with_manifest)
+        move || takeout_blocking(flavor, &state, &name, payload.dest_name.as_deref(), payload.overwrite, with_manifest, payload.pdf)
     })
     .await;
     respond(&state, StatusCode::ACCEPTED, res)
@@ -342,8 +345,12 @@ pub(crate) fn takeout_blocking(
     dest_name: Option<&str>,
     overwrite: bool,
     with_manifest: bool,
+    pdf: bool,
 ) -> Result<Value, IeError> {
     flavor.validate_name(name)?;
+    if pdf && !flavor.has_tables() {
+        return Err(IeError::Bad("PDF export requires a RepoView with Tables".into()));
+    }
     let dest_name = dest_name.map(str::trim).filter(|d| !d.is_empty()).unwrap_or(name);
     validate_folder_name(dest_name, "Takeout name")?;
 
@@ -385,6 +392,13 @@ pub(crate) fn takeout_blocking(
     // (Ravi, 2026-11-12: a takeout had no Tables-001.md).
     if flavor.has_tables() {
         refresh_tables_for_takeout(state, name, &dir)?;
+        if pdf {
+            let meta = std::fs::read_to_string(dir.join("Tables-meta.md"))
+                .map_err(|e| IeError::Bad(e.to_string()))?;
+            if !meta.lines().any(|line| line.trim() == "Approach: Endpoint Segments") {
+                return Err(IeError::Bad("PDF export currently requires Endpoint Segments tables".into()));
+            }
+        }
     }
 
     // The copying itself - the view folder with its index stripped, every
@@ -413,6 +427,7 @@ pub(crate) fn takeout_blocking(
             // A RepoView's takeout always gets a Tables-meta.md with the
             // takeout's own facts; a WebView has no Tables to describe.
             "create_meta_if_missing": flavor.has_tables(),
+            "pdf": pdf,
         }),
         3000,
     );
