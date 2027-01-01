@@ -113,7 +113,7 @@ fn refuse(status: StatusCode, error: impl Into<String>) -> Answer {
     (status, Json(json!({ "ok": false, "error": error.into() })))
 }
 
-fn client() -> reqwest::Client {
+pub(crate) fn client() -> reqwest::Client {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(10))
         // the sign-in must not follow a redirect somewhere else
@@ -151,7 +151,7 @@ async fn ask(link: &Link, method: reqwest::Method, path: &str, body: Option<Valu
     read(request, "the cloud").await
 }
 
-async fn edms_get(state: &AppState, path: &str, query: &[(&str, &str)]) -> Result<Value, Failure> {
+pub(crate) async fn edms_get(state: &AppState, path: &str, query: &[(&str, &str)]) -> Result<Value, Failure> {
     let request = client().get(format!("{}{path}", state.edms_url)).query(query).timeout(Duration::from_secs(60));
     read(request, "EDMS").await
 }
@@ -163,7 +163,7 @@ async fn edms_post(state: &AppState, path: &str, body: &Value) -> Result<Value, 
 
 /// Writes how a share went into EDMS's share log. While EDMS is down the entry
 /// waits here and is tried again.
-async fn audit(state: &AppState, event: Value) {
+pub(crate) async fn audit(state: &AppState, event: Value) {
     if let Err((status, e)) = edms_post(state, "/share/events", &event).await {
         tracing::warn!("couldn't write EDMS's share log: {e}");
         if status.is_server_error() {
@@ -491,6 +491,10 @@ async fn transfer(state: &AppState, link: &Link, share: &Share, file: Option<Str
         turn,
         relay_only: share.relay_only,
         cloud: Some(CloudSignal { url: link.url.clone(), token: link.token.clone(), attempt: share.attempt }),
+        room: None,
+        stun: Vec::new(),
+        meta: None,
+        max_bytes: None,
     };
     let payload = serde_json::to_value(request).map_err(|e| e.to_string())?;
     // a full queue frees up: keep asking
@@ -520,7 +524,12 @@ async fn prepare(state: &AppState, share: &Share) -> Result<String, String> {
             return Ok(file);
         }
     }
-    let request = json!({ "type": share.share_type, "name": share.name });
+    export(state, &share.share_type, &share.name).await
+}
+
+/// Asks EDMS to export `name` into the outbox and waits for it.
+pub(crate) async fn export(state: &AppState, share_type: &str, name: &str) -> Result<String, String> {
+    let request = json!({ "type": share_type, "name": name });
     let started = edms_post(state, "/share/prepare", &request).await.map_err(|(_, e)| e)?;
     let (Some(job_id), Some(file)) = (started["job_id"].as_str(), started["file"].as_str()) else {
         return Err("EDMS started no export".to_string());
@@ -566,7 +575,7 @@ async fn receive(state: AppState, link: Link, share: Share) {
 }
 
 /// Puts a received zip into EDMS's import folder.
-async fn deliver(state: &AppState, share_type: &str, path: &std::path::Path, file: &str) -> Result<(), String> {
+pub(crate) async fn deliver(state: &AppState, share_type: &str, path: &std::path::Path, file: &str) -> Result<(), String> {
     if !matches!(share_type, "collection" | "repo" | "webview") {
         return Err(format!("unknown share type {share_type:?}"));
     }

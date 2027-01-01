@@ -6,6 +6,7 @@ mod cloud;
 mod config;
 mod jobs;
 mod outbox;
+mod rooms;
 mod share;
 
 use axum::{
@@ -30,6 +31,7 @@ struct AppState {
     share: config::Share,
     edms_url: String,
     cloud: cloud::Cloud,
+    rooms: rooms::Rooms,
 }
 
 /// The result of the last check on the EDMS webserver.
@@ -52,6 +54,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         share: config.share.clone(),
         edms_url: config.edms.url.trim_end_matches('/').to_string(),
         cloud: cloud::Cloud::default(),
+        rooms: rooms::Rooms::default(),
     };
 
     // so there is somewhere to put files before the first transfer
@@ -74,6 +77,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/cloud/peers", get(cloud::peers))
         .route("/cloud/shares", get(cloud::list).post(cloud::create))
         .route("/cloud/shares/:id/:action", post(cloud::act))
+        .route("/rooms", get(rooms::list))
+        .route("/rooms/send", post(rooms::send))
+        .route("/rooms/join", post(rooms::join))
+        .route("/rooms/:id/:action", post(rooms::act))
         .route("/tasks/:job_id", get(get_task))
         .route("/internal/callback", post(callback))
         .layer(axum::middleware::from_fn(local_names_only))
