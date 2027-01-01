@@ -42,6 +42,23 @@ const getMethodBadgeClasses = (method: string): string => {
   }
 };
 
+const appendValueOrPlaceholder = (
+  cell: HTMLElement,
+  value: unknown,
+  placeholder: string,
+): void => {
+  const text = value == null ? "" : String(value).trim();
+  if (text) {
+    cell.textContent = text;
+    return;
+  }
+
+  const fallback = document.createElement("span");
+  fallback.className = "value-placeholder";
+  fallback.textContent = placeholder;
+  cell.appendChild(fallback);
+};
+
 const updateCategoryTabStyles = (): void => {
   document
     .querySelectorAll<HTMLElement>(".search-category-tab")
@@ -86,9 +103,19 @@ const renderEndpoints = async (
   // use fragment for faster DOM rendering
   const fragment = document.createDocumentFragment();
 
+  if (endpointData.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7;
+    cell.className = "empty-results-cell";
+    cell.textContent = "No endpoints match the current filters";
+    row.appendChild(cell);
+    fragment.appendChild(row);
+  }
+
   endpointData.forEach((endpoint) => {
     if (!endpoint) return;
-    const annotation = endpoint.annotation ?? "";
+    const annotation = endpoint.annotation?.trim() ?? "";
     const words = annotation.trim().split(/\s+/).filter(Boolean);
     const shortAnnotation =
       words.length > 4 ? words.slice(0, 6).join(" ") + "..." : words.join(" ");
@@ -99,32 +126,42 @@ const renderEndpoints = async (
     const eidCell = document.createElement("td");
     eidCell.className =
       "text-gray-500 hover:text-yellow-800 hover:bg-yellow-100";
-    eidCell.textContent = endpoint.eid ?? "";
+    appendValueOrPlaceholder(eidCell, endpoint.eid, "No endpoint ID");
 
     const methodCell = document.createElement("td");
     methodCell.className = "px-4 py-2";
-    const methodBadge = document.createElement("span");
-    methodBadge.className = `inline-block px-2 py-1 text-md font-semibold rounded-full ${getMethodBadgeClasses(endpoint.method)}`;
-    methodBadge.textContent = endpoint.method ?? "";
-    methodCell.appendChild(methodBadge);
+    if (endpoint.method?.trim()) {
+      const methodBadge = document.createElement("span");
+      methodBadge.className = `inline-block px-2 py-1 text-md font-semibold rounded-full ${getMethodBadgeClasses(endpoint.method)}`;
+      methodBadge.textContent = endpoint.method;
+      methodCell.appendChild(methodBadge);
+    } else {
+      appendValueOrPlaceholder(methodCell, "", "Unknown method");
+    }
 
     const pathCell = document.createElement("td");
-    pathCell.textContent = endpoint.path ?? "";
+    appendValueOrPlaceholder(pathCell, endpoint.path, "No endpoint path");
 
     const annotationCell = document.createElement("td");
     annotationCell.className = "text-wrap";
-    annotationCell.textContent = shortAnnotation;
+    appendValueOrPlaceholder(
+      annotationCell,
+      shortAnnotation,
+      "No annotation provided",
+    );
 
     const qpCell = document.createElement("td");
-    qpCell.textContent = String(endpoint.qpPairs ?? "");
+    appendValueOrPlaceholder(qpCell, endpoint.qpPairs, "Not available");
 
     const tagsCell = document.createElement("td");
-    tagsCell.textContent = Array.isArray(endpoint.tags)
-      ? endpoint.tags.join(", ")
-      : "";
+    appendValueOrPlaceholder(
+      tagsCell,
+      Array.isArray(endpoint.tags) ? endpoint.tags.join(", ") : "",
+      "No tags provided",
+    );
 
     const statusCell = document.createElement("td");
-    statusCell.textContent = String(endpoint.status ?? "");
+    appendValueOrPlaceholder(statusCell, endpoint.status, "No status");
 
     row.append(
       eidCell,

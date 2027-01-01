@@ -5,17 +5,20 @@
 //! A RepoView is only a list, so this is the one place its EQP data is
 //! touched:
 //!
-//! - **Takeout** copies the EQP data of every listed endpoint out of
-//!   globalEQPData into `storage/takeout/{name}/`, next to the generated
-//!   Tables files, with the SQLite index *removed* - "friendly for git or
-//!   web". The existing `compute::table_view::takeout_item` does the copy of
-//!   the RepoView folder, the SQLite stripping and the name-collision check.
-//! - Because a takeout has no SQLite, it also carries
-//!   `repoview-manifest.json`: the RepoView's own details plus each
-//!   endpoint's URL, method, tags and QP status codes/timings. A real EQP
-//!   folder holds only request/response/header files, so without this an
-//!   import would have no way to rebuild the index.
-//! - **Import** reads a takeout folder, gives every endpoint a *fresh* EID
+//! - **Takeout** is one-way (Ravi, 2026-11-16). It copies the EQP data of
+//!   every listed endpoint out of globalEQPData into
+//!   `storage/takeout/{name}/`, next to the generated Tables files, with the
+//!   SQLite index *removed* - "friendly for git or web". Nothing in it is
+//!   for an import, so it has no manifest. The existing
+//!   `compute::table_view::takeout_item` does the copy of the RepoView
+//!   folder, the SQLite stripping and the name-collision check.
+//! - **Export** is two-way: the same copy, plus `repoview-manifest.json`:
+//!   the RepoView's own details plus each endpoint's URL, method, tags and QP
+//!   status codes/timings. A real EQP folder holds only request/response/
+//!   header files, so without this an import would have no way to rebuild
+//!   the index.
+//! - **Import** reads an export folder (a takeout has no manifest and is
+//!   refused), gives every endpoint a *fresh* EID
 //!   ("IE always have their own unique EIDs even if the same endpoint exists
 //!   in a different EID"), renames the EQP files to match, writes the central
 //!   rows, and builds the RepoView's index.
@@ -41,6 +44,8 @@ use crate::{
         repoview_tables::{generate_tables_blocking, parse_approach_line, Approach},
         view_catalog::{open_catalog, open_existing_membership, open_membership, validate_folder_name},
         view_flavor::Flavor,
+        webview_front_page::MAX_FRONT_PAGE_BYTES,
+        webview_preview::DEFAULT_PAGE as INDEX_FILE,
     },
     state::AppState,
 };
@@ -275,19 +280,42 @@ pub(crate) fn respond(
 ///
 /// Copies the EQP data of every listed endpoint out of globalEQPData into
 /// `storage/takeout/{dest_name}/globalEQPData/{eid}/`, alongside the Tables
-/// files and `repoview-manifest.json`. The SQLite index is never included.
-/// If that takeout folder already exists: **409** with `options:
-/// ["overwrite", "rename"]` and nothing changes.
+/// files. One-way: no manifest, so it can't be imported. The SQLite index is
+/// never included. If that takeout folder already exists: **409** with
+/// `options: ["overwrite", "rename"]` and nothing changes.
 pub async fn takeout_repoview(
+    state: State<AppState>,
+    flavor: Extension<Flavor>,
+    name: Path<String>,
+    payload: Json<TakeoutRequest>,
+) -> (StatusCode, Json<Value>) {
+    run_takeout_job(state, flavor, name, payload, false).await
+}
+
+/// POST /repoview/:name/export
+///
+/// The same as the takeout, plus `repoview-manifest.json`: the two-way
+/// format, the only one Import reads.
+pub async fn export_repoview(
+    state: State<AppState>,
+    flavor: Extension<Flavor>,
+    name: Path<String>,
+    payload: Json<TakeoutRequest>,
+) -> (StatusCode, Json<Value>) {
+    run_takeout_job(state, flavor, name, payload, true).await
+}
+
+async fn run_takeout_job(
     State(state): State<AppState>,
     Extension(flavor): Extension<Flavor>,
     Path(name): Path<String>,
     Json(payload): Json<TakeoutRequest>,
+    with_manifest: bool,
 ) -> (StatusCode, Json<Value>) {
     let res = tokio::task::spawn_blocking({
         let state = state.clone();
         let name = name.clone();
-        move || takeout_blocking(flavor, &state, &name, payload.dest_name.as_deref(), payload.overwrite)
+        move || takeout_blocking(flavor, &state, &name, payload.dest_name.as_deref(), payload.overwrite, with_manifest)
     })
     .await;
     respond(&state, StatusCode::ACCEPTED, res)
@@ -306,7 +334,15 @@ fn refresh_tables_for_takeout(state: &AppState, name: &str, dir: &std::path::Pat
         .map_err(|e| IeError::Bad(format!("couldn't write the Tables for the takeout: {e}")))
 }
 
-fn takeout_blocking(flavor: Flavor, state: &AppState, name: &str, dest_name: Option<&str>, overwrite: bool) -> Result<Value, IeError> {
+/// `with_manifest` is what makes it an export (two-way) rather than a takeout.
+pub(crate) fn takeout_blocking(
+    flavor: Flavor,
+    state: &AppState,
+    name: &str,
+    dest_name: Option<&str>,
+    overwrite: bool,
+    with_manifest: bool,
+) -> Result<Value, IeError> {
     flavor.validate_name(name)?;
     let dest_name = dest_name.map(str::trim).filter(|d| !d.is_empty()).unwrap_or(name);
     validate_folder_name(dest_name, "Takeout name")?;
@@ -339,7 +375,7 @@ fn takeout_blocking(flavor: Flavor, state: &AppState, name: &str, dest_name: Opt
     let dest_dir = takeout_root(state).join("takeout").join(dest_name);
     if dest_dir.exists() && !overwrite {
         return Err(IeError::Conflict {
-            message: format!("A takeout named '{dest_name}' already exists"),
+            message: format!("{} named '{dest_name}' already exists", if with_manifest { "An export" } else { "A takeout" }),
             options: vec!["overwrite", "rename"],
         });
     }
@@ -352,7 +388,7 @@ fn takeout_blocking(flavor: Flavor, state: &AppState, name: &str, dest_name: Opt
     }
 
     // The copying itself - the view folder with its index stripped, every
-    // endpoint's EQP data, the manifest - runs in edms-child. The request
+    // endpoint's EQP data, and for an export the manifest - runs in edms-child. The request
     // returns now; the result arrives as a `ViewIoDone` event (and on
     // `GET /jobs/:id`).
     let endpoints: Vec<EqpEntry> = manifest
@@ -360,7 +396,7 @@ fn takeout_blocking(flavor: Flavor, state: &AppState, name: &str, dest_name: Opt
         .iter()
         .map(|e| EqpEntry { eid: e.eid.clone(), has_qps: !e.qps.is_empty() })
         .collect();
-    let job_id = state.jobs.create("takeout", Some(flavor.route()), Some(name));
+    let job_id = state.jobs.create(if with_manifest { "export" } else { "takeout" }, Some(flavor.route()), Some(name));
     let started = crate::ipc::spawn_child(
         "view_takeout",
         json!({
@@ -371,8 +407,9 @@ fn takeout_blocking(flavor: Flavor, state: &AppState, name: &str, dest_name: Opt
             "overwrite": overwrite,
             "eqp_root": state.storage_root.join("storage").join("globalEQPData"),
             "endpoints": endpoints,
-            "manifest": manifest,
-            "manifest_file": MANIFEST_FILE,
+            // only an export carries one (null: none is written)
+            "manifest": if with_manifest { json!(manifest) } else { Value::Null },
+            "manifest_file": if with_manifest { MANIFEST_FILE } else { "" },
             // A RepoView's takeout always gets a Tables-meta.md with the
             // takeout's own facts; a WebView has no Tables to describe.
             "create_meta_if_missing": flavor.has_tables(),
@@ -489,6 +526,14 @@ fn release_eid(state: &AppState, new_eid: &str) {
     let _ = state.eid_allocator.release(new_eid);
 }
 
+/// The route that makes an export of that kind of view.
+fn export_route(kind: &str) -> String {
+    match kind {
+        "collection" => "/collections/:name/export".to_string(),
+        other => format!("/{other}/:name/export"),
+    }
+}
+
 /// Where to send someone who picked the wrong kind of import.
 fn import_route(kind: &str) -> String {
     match kind {
@@ -497,12 +542,26 @@ fn import_route(kind: &str) -> String {
     }
 }
 
-/// Reads and checks a takeout folder's manifest. `expected_kind` is
+/// Reads and checks an export folder's manifest. `expected_kind` is
 /// `repoview`, `webview` or `collection`: a takeout of the other kind is
 /// refused, with a pointer to the route that does take it.
 pub(crate) fn load_manifest(folder: &str, src: &std::path::Path, expected_kind: &str) -> Result<Manifest, IeError> {
-    let manifest_text = std::fs::read_to_string(src.join(MANIFEST_FILE))
-        .map_err(|e| IeError::Bad(format!("can't read {MANIFEST_FILE} in '{folder}': {e}")))?;
+    let manifest_text = std::fs::read_to_string(src.join(MANIFEST_FILE)).map_err(|e| {
+        let hint = if e.kind() == std::io::ErrorKind::NotFound {
+            if expected_kind == "collection" {
+                // a Collection has no takeout, so this is just a wrong folder
+                format!(" - this is not an export; import one made with POST {}", export_route(expected_kind))
+            } else {
+                format!(
+                    " - a takeout is one-way and has no manifest, so it can't be imported; import an export (POST {})",
+                    export_route(expected_kind)
+                )
+            }
+        } else {
+            String::new()
+        };
+        IeError::Bad(format!("can't read {MANIFEST_FILE} in '{folder}': {e}{hint}"))
+    })?;
     let manifest: Manifest = serde_json::from_str(&manifest_text)
         .map_err(|e| IeError::Bad(format!("{MANIFEST_FILE} in '{folder}' is not valid: {e}")))?;
     validate_manifest(&manifest)?;
@@ -1002,6 +1061,10 @@ fn finish_import_blocking(state: &AppState, context: &ImportContext, copy_result
         let _ = crate::handlers::webview_front_page::ensure_default(&dir);
     }
 
+    // ...and so does its Full Preview page. Without it the imported WebView
+    // would have no preview until its front page is saved again.
+    let index_html_restored = flavor == Flavor::Web && restore_index_html(&src, &dir);
+
     // The takeout's Tables name EIDs that no longer exist here, so rebuild
     // them (same approach) rather than copying stale files.
     let tables_regenerated = flavor.has_tables()
@@ -1019,8 +1082,28 @@ fn finish_import_blocking(state: &AppState, context: &ImportContext, copy_result
         "mapping": mapping,
         "skipped": skipped,
         "tables_regenerated": tables_regenerated,
-        "front_page_restored": front_page_restored
+        "front_page_restored": front_page_restored,
+        "index_html_restored": index_html_restored
     }))
+}
+
+/// Copies a WebView's `index.html` (its Full Preview page) from an export
+/// into the imported WebView's folder, as is: like the front page it names no
+/// EIDs. Only a real file counts (a symlink in a folder someone handed us is
+/// not followed), it has to be text, not blank and no bigger than a front
+/// page may be - the limits a save applies. Anything else is skipped, not an
+/// error: the WebView is imported either way. Returns whether it was copied.
+fn restore_index_html(src: &std::path::Path, dir: &std::path::Path) -> bool {
+    let from = src.join(INDEX_FILE);
+    let is_plain_file = std::fs::symlink_metadata(&from).map(|m| m.is_file()).unwrap_or(false);
+    if !is_plain_file {
+        return false;
+    }
+    std::fs::read_to_string(&from)
+        .ok()
+        .filter(|html| !html.trim().is_empty() && html.len() <= MAX_FRONT_PAGE_BYTES)
+        .map(|html| std::fs::write(dir.join(INDEX_FILE), html).is_ok())
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -1062,6 +1145,59 @@ mod tests {
                 created_at: Some("2026-10-01 09:00:00".into()),
                 updated_at: Some("2026-10-05 12:30:00".into()),
             }],
+        }
+    }
+
+    #[test]
+    fn an_exported_index_html_is_copied_into_the_imported_webview() {
+        let (src, dir) = (temp_dir("idx-src"), temp_dir("idx-dst"));
+        std::fs::write(src.join("index.html"), "<!doctype html><h1>my page</h1>").unwrap();
+        assert!(restore_index_html(&src, &dir));
+        assert_eq!(std::fs::read_to_string(dir.join("index.html")).unwrap(), "<!doctype html><h1>my page</h1>");
+        std::fs::remove_dir_all(src).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn an_export_without_a_usable_index_html_restores_nothing() {
+        let (src, dir) = (temp_dir("idx-none-src"), temp_dir("idx-none-dst"));
+        // none at all
+        assert!(!restore_index_html(&src, &dir));
+        // blank
+        std::fs::write(src.join("index.html"), "  \n ").unwrap();
+        assert!(!restore_index_html(&src, &dir));
+        // not text
+        std::fs::write(src.join("index.html"), [0xff_u8, 0xfe, 0x00, 0x80]).unwrap();
+        assert!(!restore_index_html(&src, &dir));
+        // a directory called index.html
+        std::fs::remove_file(src.join("index.html")).unwrap();
+        std::fs::create_dir(src.join("index.html")).unwrap();
+        assert!(!restore_index_html(&src, &dir));
+        assert!(!dir.join("index.html").exists());
+        std::fs::remove_dir_all(src).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn an_index_html_over_the_front_page_limit_is_skipped() {
+        let (src, dir) = (temp_dir("idx-big-src"), temp_dir("idx-big-dst"));
+        std::fs::write(src.join("index.html"), "a".repeat(MAX_FRONT_PAGE_BYTES + 1)).unwrap();
+        assert!(!restore_index_html(&src, &dir));
+        assert!(!dir.join("index.html").exists());
+        std::fs::remove_dir_all(src).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_index_html_is_not_followed() {
+        let (src, dir, other) = (temp_dir("idx-link-src"), temp_dir("idx-link-dst"), temp_dir("idx-link-other"));
+        std::fs::write(other.join("secret.html"), "<p>secret</p>").unwrap();
+        std::os::unix::fs::symlink(other.join("secret.html"), src.join("index.html")).unwrap();
+        assert!(!restore_index_html(&src, &dir));
+        assert!(!dir.join("index.html").exists());
+        for d in [src, dir, other] {
+            std::fs::remove_dir_all(d).unwrap();
         }
     }
 

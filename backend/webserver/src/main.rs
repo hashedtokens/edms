@@ -25,9 +25,10 @@ use edms::schema::initialize_schema_from_core;
 use std::{net::SocketAddr, sync::Arc};
 
 use handlers::{
+    instance::get_instance,
     bookmarks::{remove_from_collection, save_to_collection, ws_load_collection},
     callback::ipc_callback,
-    collection_ie::{import_collection_takeout, takeout_collection},
+    collection_ie::{export_collection_data, import_collection_takeout},
     collection_duplicate::duplicate_collection,
     collection_merge::merge_collections,
     dashboard::{
@@ -74,8 +75,10 @@ use handlers::{
     jobs::{get_job, list_jobs, ws_jobs},
     repoview_combine::combine_repoviews,
     view_flavor::Flavor,
+    webview_data::generate_webview_data,
     webview_front_page::{get_front_page, save_front_page, MAX_FRONT_PAGE_BYTES},
-    repoview_ie::{import_repoview, takeout_repoview},
+    webview_preview::{preview_webview_file, preview_webview_index, redirect_to_preview_dir},
+    repoview_ie::{export_repoview, import_repoview, takeout_repoview},
     repoview_index::{convert_repoview_to_collection, get_repoview_entry, list_repoviews},
     repoview_tables::{generate_repoview_tables, get_repoview_table_file, list_repoview_tables},
 };
@@ -102,7 +105,8 @@ fn list_view_routes(flavor: Flavor) -> Router<state::AppState> {
         .route(&format!("/{p}/:name/membership-tags/remove"), post(remove_repoview_tag))
         .route(&format!("/{p}/:name/membership-tags"), get(list_repoview_tags_for_name))
         .route(&format!("/{p}/:name/convert-to-collection"), post(convert_repoview_to_collection))
-        .route(&format!("/{p}/:name/takeout"), post(takeout_repoview));
+        .route(&format!("/{p}/:name/takeout"), post(takeout_repoview))
+        .route(&format!("/{p}/:name/export"), post(export_repoview));
     router = match flavor {
         // A RepoView's folder holds generated Tables-*.md...
         Flavor::Repo => router
@@ -111,13 +115,21 @@ fn list_view_routes(flavor: Flavor) -> Router<state::AppState> {
             .route("/repoview/:name/tables/:file", get(get_repoview_table_file)),
         // ...a WebView's holds front-page.json ("Modify Frontpage").
         // axum caps a request body at 2 MB unless told otherwise; a front page
-        // may be up to MAX_FRONT_PAGE_BYTES (plus the JSON wrapper around it).
-        Flavor::Web => router.route(
-            "/webview/:name/front-page",
-            get(get_front_page)
-                .post(save_front_page)
-                .layer(DefaultBodyLimit::max(MAX_FRONT_PAGE_BYTES + 1024)),
-        ),
+        // may be up to MAX_FRONT_PAGE_BYTES, and so may its rendered `html`
+        // (plus the JSON wrapper around them).
+        Flavor::Web => router
+            .route(
+                "/webview/:name/front-page",
+                get(get_front_page)
+                    .post(save_front_page)
+                    .layer(DefaultBodyLimit::max(2 * MAX_FRONT_PAGE_BYTES + 1024)),
+            )
+            // "Full Preview": the files in the WebView's own folder
+            .route("/webview/:name/preview", get(redirect_to_preview_dir))
+            .route("/webview/:name/preview/", get(preview_webview_index))
+            .route("/webview/:name/preview/*path", get(preview_webview_file))
+            // (re)builds the data-new-2/ folder the static pages read
+            .route("/webview/:name/data/generate", post(generate_webview_data)),
     };
     router.layer(Extension(flavor))
 }
@@ -243,6 +255,11 @@ async fn main() -> anyhow::Result<()> {
         .with_writer(move || log_writer.clone())
         .init();
 
+    // Made on first start, so the ID exists before anything asks for it.
+    if let Err(e) = handlers::instance::load_or_create(&root) {
+        tracing::warn!("instance ID not available: {e}");
+    }
+
     let db_path = std::env::var("EDMS_DB_PATH").unwrap_or_else(|_| "edms.db".to_string());
 
 
@@ -308,6 +325,7 @@ async fn main() -> anyhow::Result<()> {
 
     let app = Router::new()
         .route("/home", get(home))
+        .route("/instance", get(get_instance))
         .route("/endpoints/create", post(create_endpoint))
         .route("/endpoints/lookup", get(lookup_endpoint))
         .route("/endpoints/:endpoint_id/delete", post(delete_endpoint))
@@ -360,7 +378,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/collections/:name/delete", post(delete_collection_entry))
         .route("/collections/:name/merge", post(merge_collections))
         .route("/collections/:name/duplicate", post(duplicate_collection))
-        .route("/collections/:name/takeout", post(takeout_collection))
+        .route("/collections/:name/export", post(export_collection_data))
         .route("/collections/import", post(import_collection_takeout))
         .route("/collections/:name/endpoints/remove", post(remove_endpoint_from_collection))
         .route("/collections/:name/endpoints", get(list_collection_endpoints))
@@ -393,6 +411,11 @@ async fn main() -> anyhow::Result<()> {
         .route("/reports/:endpoint_id/export", post(export_eqp_report))
         .route("/import-export/table", get(import_export_table))
         .route("/import-export/check", post(import_export_check))
+        .route("/share/prepare", post(handlers::share::prepare))
+        .route("/share/meta", get(handlers::share_cloud::meta))
+        .route("/share/inbox/:type/:file", post(handlers::share_cloud::inbox))
+        .route("/share/events", post(handlers::share_cloud::add_event))
+        .route("/share/audit", get(handlers::share_cloud::audit))
         .route("/jobs", get(list_jobs))
         .route("/jobs/ws", get(ws_jobs))
         // Dev API: push one QP for one endpoint without the UI. The paths

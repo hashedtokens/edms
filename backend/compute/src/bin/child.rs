@@ -151,7 +151,7 @@ async fn main() {
 fn is_view_io_task(task: &str) -> bool {
     matches!(
         task,
-        "view_takeout" | "view_import_copy" | "view_unzip" | "view_table_check" | "collection_merge" | "collection_duplicate"
+        "view_takeout" | "view_import_copy" | "view_unzip" | "view_table_check" | "collection_merge" | "collection_duplicate" | "share_upload"
     )
 }
 
@@ -294,6 +294,20 @@ async fn dispatch_view_io(task: &str, payload: Value, port: u16) -> (bool, Value
                 }
                 Ok(Err(e)) => fail(e),
                 Err(e) => fail(e.to_string()),
+            }
+        }
+        // Zip an export and send it to the Relay Server.
+        "share_upload" => {
+            let req: compute::share_upload::ShareUploadRequest = match serde_json::from_value(payload) {
+                Ok(r) => r,
+                Err(e) => return fail(format!("payload deserialise error: {e}")),
+            };
+            match compute::share_upload::run(req).await {
+                Ok(mut result) => {
+                    result["job_id"] = json!(job_id);
+                    (true, result, None)
+                }
+                Err(e) => fail(e),
             }
         }
         other => fail(format!("unknown task: '{other}'")),
@@ -439,6 +453,9 @@ async fn dispatch(task: &str, payload: Value) -> (bool, Value, Option<String>) {
         "purge_orphaned_eids" => {
             run(payload, |p: PurgeRequest| purge_orphaned_eids_inner(p)).await
         }
+
+        // Size, type and description of something about to be shared.
+        "share_metadata" => run(payload, compute::share_meta_data::share_metadata_inner).await,
 
         // Dev API: /api/history/
         "api_history_test" => run(payload, compute::devapi::history::history_ops_inner).await,

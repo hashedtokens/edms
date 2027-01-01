@@ -2411,6 +2411,8 @@ function getMethodColor(method) {
             return "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/20";
         case "DELETE":
             return "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/20";
+        case "PATCH":
+            return "bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/20";
         default:
             return "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600";
 
@@ -3640,7 +3642,8 @@ function setupMethodFilters() {
         "GET",
         "POST",
         "PUT",
-        "DELETE"
+        "DELETE",
+        "PATCH"
     ].forEach(
         method => {
 
@@ -3683,7 +3686,8 @@ function updateMethodButtons() {
         "GET",
         "POST",
         "PUT",
-        "DELETE"
+        "DELETE",
+        "PATCH"
     ].forEach(
         method => {
 

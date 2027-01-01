@@ -23,12 +23,35 @@ services:
     volumes:
       - ../backend/webserver/data:/app/data:Z
       - webserver-data:/app/edms_data
+      # The static pages of a WebView (Full Preview): the backend image is
+      # built from backend/ only, so the template is mounted, and copied into
+      # each WebView's folder when it is created.
+      - ../frontend/webview-template:/app/webview-template:ro
       # The storage folder - set once, at the top of this file.
       - *edms-storage
     environment:
       - RUST_LOG=info
       - EDMS_DB_PATH=/app/data/edms.db
       - EDMS_ROOT=/app/edms_root
+      # Where prepared shares are sent.
+      - EDMS_RELAY_URL=http://relay:3001
+    networks:
+      - hashedtokens-edms
+
+  # The Relay Server: everything between this EDMS and the cloud. It keeps no
+  # data, so nothing is mounted. Published on this machine only.
+  relay:
+    build:
+      context: ../backend/relay
+    image: hashedtokens-edms-relay:v1.0
+    container_name: hashedtokens-edms-relay
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      - webserver
+    environment:
+      - RUST_LOG=info
+      - RELAY_EDMS_URL=http://webserver:3000
     networks:
       - hashedtokens-edms
 

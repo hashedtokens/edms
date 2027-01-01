@@ -1,0 +1,7 @@
+# Copy to turn.yaml (next to config.yaml) and fill in. Never commit turn.yaml.
+# UDP only.
+turn:
+  urls:
+    - "turn:<ip>:3478?transport=udp"
+  username: "<username>"
+  credential: "<password>"
