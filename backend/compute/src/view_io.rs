@@ -110,6 +110,9 @@ pub struct ViewTakeoutRequest {
     /// no Tables yet. A RepoView has Tables; a WebView doesn't.
     #[serde(default)]
     pub create_meta_if_missing: bool,
+    /// Also produce a linked PDF from the completed RepoView takeout.
+    #[serde(default)]
+    pub pdf: bool,
 }
 
 /// Name of the section `run_takeout` adds to `Tables-meta.md`.
@@ -265,7 +268,24 @@ pub fn run_takeout(req: &ViewTakeoutRequest, progress: &mut dyn FnMut(Value)) ->
     let meta_written = write_takeout_meta(&dest, req.create_meta_if_missing, files)
         .map_err(|e| format!("couldn't write Tables-meta.md: {e}"))?;
 
-    Ok(json!({
+    let pdf_path = if req.pdf {
+        if !req.create_meta_if_missing || !meta_written {
+            return Err("PDF export requires a RepoView with Tables".into());
+        }
+        let meta = std::fs::read_to_string(dest.join("Tables-meta.md"))
+            .map_err(|e| e.to_string())?;
+        if !meta.lines().any(|line| line.trim() == "Approach: Endpoint Segments") {
+            return Err("PDF export currently requires Endpoint Segments tables".into());
+        }
+        progress(progress_json("rendering PDF", total, total));
+        Some(crate::file_converter::export_takeout_pdf(
+            &dest, &req.dest_name, Path::new(&req.storage_dir),
+        ).map_err(|e| format!("couldn't render takeout PDF: {e}"))?)
+    } else {
+        None
+    };
+
+    let mut output = json!({
         "ok": missing.is_empty(),
         "destination": result.destination,
         "endpoints": total,
@@ -276,7 +296,11 @@ pub fn run_takeout(req: &ViewTakeoutRequest, progress: &mut dyn FnMut(Value)) ->
         "json_files_formatted": pretty,
         "tables_meta_written": meta_written,
         "manifest": manifest_written
-    }))
+    });
+    if let Some(path) = pdf_path {
+        output["pdf_path"] = json!(path);
+    }
+    Ok(output)
 }
 
 // ── Import (the EQP half) ────────────────────────────────────────────────
@@ -591,6 +615,7 @@ mod tests {
             manifest: Some(json!({ "format": "edms-repoview" })),
             manifest_file: "repoview-manifest.json".into(),
             create_meta_if_missing: false,
+            pdf: false,
         }
     }
 
@@ -630,10 +655,32 @@ mod tests {
         assert!(out["json_files_formatted"].as_u64().unwrap() >= 1);
         // Tables-meta.md: the fixture had no Tables, so no meta unless asked
         assert_eq!(out["tables_meta_written"], false);
+        assert!(out.get("pdf_path").is_none());
 
         let last = reports.last().expect("progress was reported");
         assert_eq!(last["done"], 3);
         assert_eq!(last["total"], 3);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn takeout_job_can_generate_linked_pdf() {
+        let root = fixture("takeout-pdf");
+        std::fs::write(root.join("view/Tables-meta.md"),
+            "# Tables-meta\n\nApproach: Endpoint Segments\n\n| File | First Segment | Last Segment | Count |\n|---|---|---|---|\n| Tables-001.md | /get | /get | 1 |\n").unwrap();
+        std::fs::write(root.join("view/Tables-001.md"),
+            "| EID | CRUD Type | Endpoint |\n|---|---|---|\n| E0001-AAA | GET | /get |\n").unwrap();
+        let mut req = request(&root, "tk", false);
+        req.endpoints.truncate(1);
+        req.create_meta_if_missing = true;
+        req.pdf = true;
+        let output = run_takeout(&req, &mut |_| {}).unwrap();
+        assert_eq!(output["ok"], true);
+        let pdf = PathBuf::from(output["pdf_path"].as_str().unwrap());
+        assert!(pdf.starts_with(root.join("storage/PDF")));
+        assert!(std::fs::read(pdf).unwrap().starts_with(b"%PDF"));
+        assert!(root.join("storage/takeout/tk/Tables-meta.md").is_file());
+        assert!(root.join("storage/takeout/tk/repoview-manifest.json").is_file());
         std::fs::remove_dir_all(root).unwrap();
     }
 
