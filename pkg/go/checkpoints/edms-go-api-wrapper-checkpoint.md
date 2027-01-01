@@ -1,50 +1,30 @@
-# EDMS Go API Wrapper — Checkpoint
+# EDMS Go Package: Where Things Stand
 
-**Date:** 2026-11-17  
-**Task:** Create a native Go wrapper for EDMS API  
-**Implementation PR:** https://github.com/hashedtokens/edms/pull/94  
-**Implementation branch:** `feature/go-edms-package` → `tmp`  
-**Documentation destination:** HashedTokens EDMS repository, `pkg/go/` on `feature/go-edms-package` → `tmp`
+**Date:** December 31, 2026
+**Branch:** `feature/go-edms-package`
+**Merging into:** `tmp`
 
-## Requirements checklist
+## Done
 
-- [x] Go package under official EDMS `pkg/go/`
-- [x] No third-party Go dependencies
-- [x] Single primary `Request(endpoint, payload, options...)` entry point
-- [x] Asynchronous execution using goroutine and result channel
-- [x] Variadic options with defaults
-- [x] 15-second default timeout and context cancellation
-- [x] Native unencrypted WebSocket client receives final EDMS status
-- [x] EDMS HTTP `test_and_insert` collections submission and transaction matching
-- [x] Error/status handling, including code 104 duplicate QP
-- [x] README usage and API documentation
-- [x] Automated mock-server tests (3 passing)
-- [x] GitHub implementation PR opened (#94)
-- [ ] Live EDMS backend end-to-end test (optional follow-up; not completed)
-- [ ] Maintainer review/merge (pending)
+-  Read the EDMS API Wiki
+-  Made the old Go code simpler
+-  Removed the custom WebSocket code
+-  Got results through the jobs endpoint
+-  Added timeout and request settings
+-   Unit tests passed
+-  `go vet` passed
+-  Live EDMS test passed
 
-## Verification
+## Live test
 
-Run from `pkg/go`:
+- **EDMS server:** http://127.0.0.1:3300
+- **Endpoint tested:** http://127.0.0.1:3000/home
+- **Collection:** `go-package-validation`
+- **Endpoint ID:** `E0018-AAA`
+- **HTTP status:** 200
+- **EDMS status:** 0 (OK)
 
-```bash
-gofmt -w hashedtokens.go hashedtokens_test.go
-go test -v ./...
-```
+## Left to do
 
-Observed test results: `TestRequestSuccess` PASS; `TestRequestStatusError` PASS; `TestRequestTimeout` PASS. The tests used a simulated EDMS server, not a live instance.
-
-## Submitted changes
-
-| Commit | Purpose |
-| --- | --- |
-| `0d6f8bb` | Add asynchronous Go EDMS wrapper, tests, and README |
-| `04ce730` | Set minimum Go module version to 1.22 |
-
-Changed source files: `pkg/go/hashedtokens.go`, `pkg/go/hashedtokens_test.go`, `pkg/go/go.mod`, `pkg/go/README.md`.
-
-## Hand-off
-
-Documentation: `pkg/go/docs/edms-go-api-wrapper.md` and `pkg/go/checkpoints/edms-go-api-wrapper-checkpoint.md`.  
-Review focus: Go API ergonomics, EDMS transaction protocol, WebSocket limits, and whether live-server testing is needed.  
-Status at documentation time: implementation PR open and mergeable; not merged.
+-  Check the docs one last time
+-  Commit and push the new version
