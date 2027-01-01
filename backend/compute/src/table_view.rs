@@ -57,20 +57,19 @@ pub struct TakeoutResult {
     pub message: String,
 }
 
-/// Helper to format byte count into human-readable string.
+/// A size for people to read: in KB below 1 MB, in MB from 1 MB up.
 pub fn format_size(bytes: u64) -> String {
-    const KB: u64 = 1024;
-    const MB: u64 = 1024 * KB;
-    const GB: u64 = 1024 * MB;
+    const KB: f64 = 1024.0;
+    const MB: f64 = 1024.0 * KB;
+    let bytes = bytes as f64;
 
-    if bytes >= GB {
-        format!("{:.2} GB", bytes as f64 / GB as f64)
-    } else if bytes >= MB {
-        format!("{:.2} MB", bytes as f64 / MB as f64)
-    } else if bytes >= KB {
-        format!("{:.2} KB", bytes as f64 / KB as f64)
+    if bytes == 0.0 {
+        "0 KB".to_string()
+    } else if bytes < MB {
+        // a few bytes would round to "0.00 KB", which reads as empty
+        format!("{:.2} KB", (bytes / KB).max(0.01))
     } else {
-        format!("{} B", bytes)
+        format!("{:.2} MB", bytes / MB)
     }
 }
 

@@ -846,7 +846,7 @@ mod tests {
     #[test]
     fn sizes_dates_and_empty_cells_read_cleanly() {
         assert_eq!(size_cell(None), "-");
-        assert_eq!(size_cell(Some(0)), "0 B");
+        assert_eq!(size_cell(Some(0)), "0 KB");
         assert_eq!(size_cell(Some(1536)), "1.50 KB");
         assert_eq!(or_dash(None), "-");
         assert_eq!(or_dash(Some("  ")), "-");
