@@ -1,4 +1,4 @@
-\# EDMS Go API Wrapper: How I Built It
+ # EDMS Go API Wrapper: How I Built It
 
 
 
@@ -6,7 +6,7 @@ Date: December 31, 2026
 
 
 
-\## The goal
+ ## The goal
 
 
 
@@ -18,7 +18,7 @@ I dropped my old custom WebSocket code. The package now checks on jobs the way t
 
 
 
-\## The function
+ ## The function
 
 
 
@@ -42,7 +42,7 @@ You give it an endpoint and, if needed, a payload and one set of options.
 
 
 
-\## How it works
+ ## How it works
 
 
 
@@ -62,15 +62,15 @@ For example:
 
 {
 
-&#x20;   "ops": "test\_and\_insert",
+&#x20;   "ops": "test_and_insert",
 
-&#x20;   "endpoint\_str": "https://httpbin.org/get",
+&#x20;   "endpoint_str": "https://httpbin.org/get",
 
 &#x20;   "method": "GET",
 
 &#x20;   "collection": "go-package",
 
-&#x20;   "return\_response": true
+&#x20;   "return_response": true
 
 }
 
@@ -82,7 +82,7 @@ EDMS replies with a transaction ID. The package uses it to get the result:
 
 
 
-`GET /jobs/{transaction\_id}`
+`GET /jobs/{transaction_id}`
 
 
 
@@ -94,7 +94,7 @@ By default it waits up to 15 seconds. If time runs out, your program stops waiti
 
 
 
-\## Testing
+ ## Testing
 
 
 
@@ -128,27 +128,27 @@ The live test used EDMS running in Docker, calling its `/home` endpoint. It retu
 
 
 
-\## What's different from before
+ ## What's different from before
 
 
 
-\- No more custom WebSocket client
+ - No more custom WebSocket client
 
-\- No more internal goroutines or result channels
+ - No more internal goroutines or result channels
 
-\- Settings now go in a simple `Options` struct
+ - Settings now go in a simple `Options` struct
 
-\- Results come from the EDMS jobs endpoint
+ - Results come from the EDMS jobs endpoint
 
-\- The code went from 603 lines to 128
-
-
-
-\## What's missing
+ - The code went from 603 lines to 128
 
 
 
-Only `test\_and\_insert` works for now.
+ ## What's missing
+
+
+
+Only `test_and_insert` works for now.
 
 
 
@@ -156,7 +156,7 @@ I'd like the maintainers to review the approach of waiting and checking for resu
 
 
 
-\## Links
+ ## Links
 
 
 
