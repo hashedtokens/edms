@@ -1,0 +1,27 @@
+[package]
+name = "relay-compute"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+
+[[bin]]
+name = "relay-child"
+path = "src/bin/child.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+anyhow = "1.0"
+async-trait = "0.1"
+bytes = "1"
+sha2 = "0.11"
+webrtc = "0.21.3"
+socket2 = "0.5"
+
+[dev-dependencies]
+tempfile = "3"
+
+[patch.crates-io]
+webrtc = { path = "vendor/webrtc" }
